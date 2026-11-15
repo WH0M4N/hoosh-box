@@ -1,5 +1,5 @@
 import { Outlet } from "react-router";
-import Sidebar from "../shared/components/Sidebar";
+import Sidebar from "../shared/components/sidebar/Sidebar";
 import Topbar from "../shared/components/Topbar";
 import { Box } from "@mui/material";
 
