@@ -1,5 +1,4 @@
 import { createBrowserRouter } from "react-router";
-
 import DashboardLayout from "../layouts/DashboardLayout";
 import DashboardPage from "../features/dashboard/pages/Dashboard";
 

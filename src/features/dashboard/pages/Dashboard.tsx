@@ -3,7 +3,7 @@ import { Box, Typography } from "@mui/material";
 const DashboardPage = () => {
   return (
     <Box>
-      <Typography variant="h4" fontWeight={700} mb={1}>
+      <Typography variant="h4" sx={{ fontWeight: 700 }}>
         داشبورد
       </Typography>
 

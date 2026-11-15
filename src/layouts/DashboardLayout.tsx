@@ -1,20 +1,49 @@
 import { Outlet } from "react-router";
 import Sidebar from "../shared/components/Sidebar";
 import Topbar from "../shared/components/Topbar";
+import { Box } from "@mui/material";
 
 const DashboardLayout = () => {
   return (
-    <div className="app-layout" dir="rtl">
+    <Box
+      className="app-layout"
+      sx={{
+        bgcolor: "grey.100",
+        width: "100%",
+        height: "100dvh",
+        display: "grid",
+        gridTemplateColumns: "260px minmax(0, 1fr)",
+        gridTemplateRows: "1fr",
+        overflow: "hidden",
+        direction: "rtl",
+      }}
+    >
       <Sidebar />
 
-      <div className="main-layout">
+      <Box
+        className="main-layout"
+        sx={{
+          display: "grid",
+          gridTemplateRows: "70px minmax(0, 1fr)",
+          minWidth: 0,
+          minHeight: 0,
+        }}
+      >
         <Topbar />
 
-        <main className="page-content">
+        <Box
+          component="main"
+          className="page-content"
+          sx={{
+            overflowY: "auto",
+            minHeight: 0,
+            p: 3,
+          }}
+        >
           <Outlet />
-        </main>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 };
 
