@@ -1,25 +1,33 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Box, Typography } from "@mui/material";
-import type { Category } from "../../types/Category";
+
+type BoxType = "foods" | "categories";
 
 interface Props {
-  categories: Category[];
-  selectedCategory: Category | null;
-  handleSelectCategory: (category: Category) => void;
+  items: any[];
+  handleSelectItem: (category: any) => void;
+  selectedItem?: any;
+  type: BoxType;
+  height: number;
 }
 
-const Categories = ({
-  categories,
-  selectedCategory,
-  handleSelectCategory,
+const FoodBox = ({
+  items,
+  handleSelectItem,
+  selectedItem,
+  type,
+  height,
 }: Props) => {
   return (
     <Box
       sx={{
         mt: 2,
-        height: 380,
+        height,
         overflowY: "auto",
         overflowX: "hidden",
         p: 1,
+        border: "1px solid",
+        borderColor: "text.secondary",
         borderRadius: "14px",
         bgcolor: "primary.dark",
         "&::-webkit-scrollbar": {
@@ -42,10 +50,10 @@ const Categories = ({
           gap: 1.2,
         }}
       >
-        {categories.map((category) => (
+        {items.map((item) => (
           <Box
-            onClick={() => handleSelectCategory(category)}
-            key={category.id}
+            onClick={() => handleSelectItem(item)}
+            key={item.id}
             sx={{
               flexGrow: 0,
               flexShrink: 0,
@@ -67,12 +75,13 @@ const Categories = ({
                 transform: "translateY(-3px)",
                 boxShadow: "0 6px 14px rgba(0,0,0,0.15)",
               },
-              ...(selectedCategory?.id === category?.id && {
-                bgcolor: "rgba(255,255,255,0.15)",
-                borderColor: "secondary.main",
-                transform: "translateY(-3px)",
-                boxShadow: "0 6px 14px rgba(0,0,0,0.15)",
-              }),
+              ...(selectedItem?.id === item?.id &&
+                type === "categories" && {
+                  bgcolor: "rgba(255,255,255,0.15)",
+                  borderColor: "secondary.main",
+                  transform: "translateY(-3px)",
+                  boxShadow: "0 6px 14px rgba(0,0,0,0.15)",
+                }),
             }}
           >
             <Typography
@@ -83,7 +92,7 @@ const Categories = ({
                 textAlign: "center",
               }}
             >
-              {category.name}
+              {item.name}
             </Typography>
           </Box>
         ))}
@@ -92,4 +101,4 @@ const Categories = ({
   );
 };
 
-export default Categories;
+export default FoodBox;
