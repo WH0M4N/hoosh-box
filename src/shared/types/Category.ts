@@ -1,7 +1,11 @@
+export interface Food {
+  id: number;
+  name: string;
+  price: number;
+}
+
 export interface Category {
   id: number;
   name: string;
-  foods: Category[];
+  foods: Food[];
 }
-
-export type Food = Omit<Category, "foods">;

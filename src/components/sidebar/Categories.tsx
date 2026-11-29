@@ -3,18 +3,17 @@ import { categories } from "../../data/categories";
 import type { Category } from "../../shared/types/Category";
 
 interface Props {
-  selectedCategory: Category | null;
+  selectedCategoryId: Category["id"] | null;
   handleSelectCategory: (category: Category) => void;
 }
 
-const Categories = ({ selectedCategory, handleSelectCategory }: Props) => {
+const Categories = ({ selectedCategoryId, handleSelectCategory }: Props) => {
   return (
     <FoodBox
       handleSelectItem={handleSelectCategory}
       items={categories}
       type="categories"
-      selectedItem={selectedCategory}
-      height={380}
+      selectedItemId={selectedCategoryId}
     />
   );
 };

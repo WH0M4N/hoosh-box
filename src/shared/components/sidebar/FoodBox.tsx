@@ -1,42 +1,46 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { Box, Typography } from "@mui/material";
+import { Box, ButtonBase, Typography } from "@mui/material";
+import type { Category, Food } from "../../types/Category";
 
 type BoxType = "foods" | "categories";
 
-interface Props {
-  items: any[];
-  handleSelectItem: (category: any) => void;
-  selectedItem?: any;
+type Item = Category | Food;
+
+interface Props<T extends Item> {
+  items: T[];
+  handleSelectItem: (item: T) => void;
+  selectedItemId?: T["id"] | null;
   type: BoxType;
-  height: number;
 }
 
-const FoodBox = ({
+const FoodBox = <T extends Item>({
   items,
   handleSelectItem,
-  selectedItem,
+  selectedItemId,
   type,
-  height,
-}: Props) => {
+}: Props<T>) => {
   return (
     <Box
       sx={{
-        mt: 2,
-        height,
+        flex: type === "foods" ? 1 : "0 0 auto",
+        minHeight: type === "foods" ? 0 : "auto",
+        maxHeight: type === "categories" ? 180 : undefined,
         overflowY: "auto",
         overflowX: "hidden",
         p: 1,
         border: "1px solid",
-        borderColor: "text.secondary",
+        borderColor: "rgba(255,255,255,0.12)",
         borderRadius: "14px",
         bgcolor: "primary.dark",
+
         "&::-webkit-scrollbar": {
           width: "5px",
         },
+
         "&::-webkit-scrollbar-thumb": {
           bgcolor: "#899690",
           borderRadius: "10px",
         },
+
         "&::-webkit-scrollbar-track": {
           bgcolor: "transparent",
         },
@@ -44,58 +48,82 @@ const FoodBox = ({
     >
       <Box
         sx={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "flex-start",
-          gap: 1.2,
+          display: "grid",
+          gridTemplateColumns:
+            type === "categories"
+              ? "repeat(auto-fill, minmax(100px, 1fr))"
+              : "repeat(2, minmax(0, 1fr))",
+          gap: 1,
         }}
       >
-        {items.map((item) => (
-          <Box
-            onClick={() => handleSelectItem(item)}
-            key={item.id}
-            sx={{
-              flexGrow: 0,
-              flexShrink: 0,
-              height: 45,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 0.5,
-              p: 1,
-              borderRadius: "14px",
-              bgcolor: "rgba(255,255,255,0.08)",
-              border: "1px solid rgba(255,255,255,0.1)",
-              boxShadow: "0 3px 8px rgba(0,0,0,0.08)",
-              transition: "all 180ms ease",
-              cursor: "pointer",
-              "&:hover": {
-                bgcolor: "rgba(255,255,255,0.15)",
-                borderColor: "secondary.main",
-                transform: "translateY(-3px)",
-                boxShadow: "0 6px 14px rgba(0,0,0,0.15)",
-              },
-              ...(selectedItem?.id === item?.id &&
-                type === "categories" && {
-                  bgcolor: "rgba(255,255,255,0.15)",
-                  borderColor: "secondary.main",
-                  transform: "translateY(-3px)",
-                  boxShadow: "0 6px 14px rgba(0,0,0,0.15)",
-                }),
-            }}
-          >
-            <Typography
+        {items.map((item) => {
+          const isSelected =
+            type === "categories" && selectedItemId === item.id;
+
+          return (
+            <ButtonBase
+              key={item.id}
+              onClick={() => handleSelectItem(item)}
+              aria-pressed={type === "categories" ? isSelected : undefined}
               sx={{
-                color: "grey.50",
-                fontSize: 16,
-                fontWeight: 600,
-                textAlign: "center",
+                minWidth: 0,
+                minHeight: type === "categories" ? 44 : 52,
+                px: 1,
+                py: 1,
+                borderRadius: "12px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+
+                bgcolor: isSelected
+                  ? "rgba(255,255,255,0.16)"
+                  : "rgba(255,255,255,0.07)",
+
+                border: "1px solid",
+                borderColor: isSelected
+                  ? "secondary.main"
+                  : "rgba(255,255,255,0.08)",
+
+                transition:
+                  "background-color 150ms ease, border-color 150ms ease",
+
+                "&:hover": {
+                  bgcolor: "rgba(255,255,255,0.12)",
+                  borderColor: isSelected
+                    ? "secondary.main"
+                    : "rgba(255,255,255,0.2)",
+                },
+
+                "&:focus-visible": {
+                  outline: "2px solid",
+                  outlineColor: "secondary.main",
+                  outlineOffset: "2px",
+                },
+
+                ...(isSelected && {
+                  color: "secondary.main",
+                }),
               }}
             >
-              {item.name}
-            </Typography>
-          </Box>
-        ))}
+              <Typography
+                sx={{
+                  color: "grey.50",
+                  fontSize: type === "categories" ? 14 : 15,
+                  fontWeight: isSelected ? 700 : 500,
+                  textAlign: "center",
+                  lineHeight: 1.5,
+                  overflowWrap: "anywhere",
+                  display: "-webkit-box",
+                  WebkitBoxOrient: "vertical",
+                  WebkitLineClamp: 2,
+                  overflow: "hidden",
+                }}
+              >
+                {item.name}
+              </Typography>
+            </ButtonBase>
+          );
+        })}
       </Box>
     </Box>
   );

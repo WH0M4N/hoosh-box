@@ -3,6 +3,7 @@ import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Box from "@mui/material/Box";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import { Tooltip } from "@mui/material";
 
 const ButtonGroup = () => {
   return (
@@ -24,27 +25,30 @@ const ButtonGroup = () => {
           gap: 1,
         }}
       >
-        <IconButton
-          sx={{
-            p: 1,
-            width: 42,
-            borderRadius: "10px",
-            color: "grey.50",
-            bgcolor: "rgba(255,255,255,0.08)",
-            border: "1px solid rgba(255,255,255,0.1)",
-            "&:hover": {
-              bgcolor: "rgba(255,255,255,0.15)",
-            },
-          }}
-        >
-          <ChevronLeftIcon
+        <Tooltip title="بستن پنل">
+          <IconButton
             sx={{
-              width: 25,
-              height: 25,
-              rotate: "180deg",
+              p: 1,
+              width: 44,
+              minWidth: 44,
+              borderRadius: "10px",
+              color: "grey.50",
+              bgcolor: "rgba(255,255,255,0.08)",
+              border: "1px solid rgba(255,255,255,0.1)",
+              "&:hover": {
+                bgcolor: "rgba(255,255,255,0.15)",
+              },
             }}
-          />
-        </IconButton>
+          >
+            <ChevronLeftIcon
+              sx={{
+                width: 25,
+                height: 25,
+                rotate: "180deg",
+              }}
+            />
+          </IconButton>
+        </Tooltip>
 
         <Button
           fullWidth
@@ -68,21 +72,18 @@ const ButtonGroup = () => {
 
         <Button
           fullWidth
-          variant="outlined"
+          variant="contained"
           color="secondary"
           sx={{
-            p: 1,
             minWidth: 0,
             borderRadius: "10px",
-            color: "grey.100",
-            fontSize: 12,
+            px: 1,
+            fontSize: 13,
             fontWeight: 700,
             whiteSpace: "nowrap",
             boxShadow: "none",
-            bgcolor: "warning.main",
             "&:hover": {
-              bgcolor: "secondary.dark",
-              boxShadow: "0 3px 10px rgba(213,164,76,0.2)",
+              boxShadow: "none",
             },
           }}
         >

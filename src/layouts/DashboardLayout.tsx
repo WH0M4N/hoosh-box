@@ -12,7 +12,7 @@ const DashboardLayout = () => {
         width: "100%",
         height: "100dvh",
         display: "grid",
-        gridTemplateColumns: "260px minmax(0, 1fr)",
+        gridTemplateColumns: "400px minmax(0, 1fr)",
         gridTemplateRows: "1fr",
         overflow: "hidden",
         direction: "rtl",
