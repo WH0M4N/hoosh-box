@@ -22,8 +22,7 @@ const FoodBox = <T extends Item>({
     <Box
       sx={{
         flex: type === "foods" ? 1 : "0 0 auto",
-        minHeight: type === "foods" ? 0 : "auto",
-        maxHeight: type === "categories" ? 180 : undefined,
+        maxHeight: type === "foods" ? 280 : 200,
         overflowY: "auto",
         overflowX: "hidden",
         p: 1,

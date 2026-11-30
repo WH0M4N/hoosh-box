@@ -24,8 +24,7 @@ const Sidebar = () => {
   };
 
   const handleSelectFood = (food: Food) => {
-    // Connect this to your order state when implementing the bill.
-    // For example: addFoodToOrder(food);
+    console.log("🚀 ~ handleSelectFood ~ food:", food);
   };
 
   return (
