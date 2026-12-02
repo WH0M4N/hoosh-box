@@ -1,17 +1,28 @@
-import { Box, Typography } from "@mui/material";
+import { useState } from "react";
+import { Box } from "@mui/material";
+import TablesSection from "../../../components/dashboard/TablesSection";
 
-const DashboardPage = () => {
+const Dashboard = () => {
+  const [selectedTableId, setSelectedTableId] = useState<number | null>(null);
+
   return (
-    <Box>
-      <Typography variant="h4" sx={{ fontWeight: 700 }}>
-        داشبورد
-      </Typography>
+    <Box
+      sx={{
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+      }}
+    >
+      {/* Dashboard content will go here later */}
 
-      <Typography color="text.secondary">
-        خوش آمدید! اینجا نمای کلی کافه شماست.
-      </Typography>
+      <Box sx={{ mt: "auto" }}>
+        <TablesSection
+          selectedTableId={selectedTableId}
+          onSelectTable={setSelectedTableId}
+        />
+      </Box>
     </Box>
   );
 };
 
-export default DashboardPage;
+export default Dashboard;

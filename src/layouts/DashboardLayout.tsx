@@ -37,7 +37,7 @@ const DashboardLayout = () => {
           sx={{
             overflowY: "auto",
             minHeight: 0,
-            p: 3,
+            p: 1,
           }}
         >
           <Outlet />

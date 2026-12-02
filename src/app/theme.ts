@@ -43,19 +43,31 @@ const theme = createTheme({
     divider: "#E6EAE6",
 
     success: {
-      main: "#398568",
+      main: "#218568",
+      light: "#DDF3E9",
+      dark: "#17684F",
+      contrastText: "#FFFFFF",
     },
 
     warning: {
-      main: "#C18A35",
+      main: "#C58A21",
+      light: "#FFF0D1",
+      dark: "#94620F",
+      contrastText: "#FFFFFF",
     },
 
     error: {
       main: "#C45B55",
+      light: "#FCE8E6",
+      dark: "#963F3A",
+      contrastText: "#FFFFFF",
     },
 
     info: {
       main: "#5686A0",
+      light: "#E4F0F5",
+      dark: "#365F75",
+      contrastText: "#FFFFFF",
     },
   },
 
