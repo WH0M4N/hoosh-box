@@ -1,7 +1,7 @@
 import { Box, Typography } from "@mui/material";
 
 import type { Food } from "../../shared/types/Category";
-import FoodBox from "../../shared/components/sidebar/FoodBox";
+import FoodBox from "./FoodBox";
 
 interface Props {
   foods: Food[];

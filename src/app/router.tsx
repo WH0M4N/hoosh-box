@@ -1,6 +1,6 @@
 import { createBrowserRouter } from "react-router";
 import DashboardLayout from "../layouts/DashboardLayout";
-import DashboardPage from "../features/dashboard/pages/Dashboard";
+import Dashboard from "../features/dashboard/Dashboard";
 
 export const router = createBrowserRouter([
   {
@@ -9,7 +9,7 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <DashboardPage />,
+        element: <Dashboard />,
       },
     ],
   },

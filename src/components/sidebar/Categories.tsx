@@ -1,6 +1,6 @@
-import FoodBox from "../../shared/components/sidebar/FoodBox";
 import { categories } from "../../data/categories";
 import type { Category } from "../../shared/types/Category";
+import FoodBox from "./FoodBox";
 
 interface Props {
   selectedCategoryId: Category["id"] | null;

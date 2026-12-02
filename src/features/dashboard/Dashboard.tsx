@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Box } from "@mui/material";
-import TablesSection from "../../../components/dashboard/TablesSection";
+import Tables from "./tables/Tables";
 
 const Dashboard = () => {
   const [selectedTableId, setSelectedTableId] = useState<number | null>(null);
@@ -13,10 +13,8 @@ const Dashboard = () => {
         flexDirection: "column",
       }}
     >
-      {/* Dashboard content will go here later */}
-
       <Box sx={{ mt: "auto" }}>
-        <TablesSection
+        <Tables
           selectedTableId={selectedTableId}
           onSelectTable={setSelectedTableId}
         />

@@ -1,10 +1,8 @@
 import { Box } from "@mui/material";
 import { useState } from "react";
-
 import Categories from "../../components/sidebar/Categories";
 import ButtonGroup from "../../components/sidebar/ButtonGroup";
 import Foods from "../../components/sidebar/Foods";
-
 import type { Category, Food } from "../../shared/types/Category";
 import { categories } from "../../data/categories";
 

@@ -1,5 +1,5 @@
 import { Box, ButtonBase, Typography } from "@mui/material";
-import type { Category, Food } from "../../types/Category";
+import type { Category, Food } from "../../shared/types/Category";
 
 type BoxType = "foods" | "categories";
 
