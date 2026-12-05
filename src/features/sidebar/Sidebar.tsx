@@ -1,12 +1,18 @@
 import { Box } from "@mui/material";
 import { useState } from "react";
+
 import Categories from "../../components/sidebar/Categories";
 import ButtonGroup from "../../components/sidebar/ButtonGroup";
 import Foods from "../../components/sidebar/Foods";
+
 import type { Category, Food } from "../../shared/types/Category";
 import { categories } from "../../data/categories";
 
-const Sidebar = () => {
+interface Props {
+  onAddFood: (food: Food) => void;
+}
+
+const Sidebar = ({ onAddFood }: Props) => {
   const [selectedCategoryId, setSelectedCategoryId] = useState<
     Category["id"] | null
   >(categories[0]?.id ?? null);
@@ -19,10 +25,6 @@ const Sidebar = () => {
 
   const handleSelectCategory = (category: Category) => {
     setSelectedCategoryId(category.id);
-  };
-
-  const handleSelectFood = (food: Food) => {
-    console.log("🚀 ~ handleSelectFood ~ food:", food);
   };
 
   return (
@@ -49,7 +51,7 @@ const Sidebar = () => {
         handleSelectCategory={handleSelectCategory}
       />
 
-      <Foods foods={selectedFoods} handleSelectedFood={handleSelectFood} />
+      <Foods foods={selectedFoods} handleSelectedFood={onAddFood} />
     </Box>
   );
 };
