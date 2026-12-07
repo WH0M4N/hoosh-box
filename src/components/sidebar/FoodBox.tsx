@@ -1,5 +1,7 @@
 import { Box, ButtonBase, Typography } from "@mui/material";
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import type { Category, Food } from "../../shared/types/Category";
+import { calm, fa, focusRing, thinScroll, tokens } from "../../ui/tokens";
 
 type BoxType = "foods" | "categories";
 
@@ -18,98 +20,156 @@ const FoodBox = <T extends Item>({
   selectedItemId,
   type,
 }: Props<T>) => {
+  /* ---------- Categories: roomy, thumb-sized tiles ---------- */
+  if (type === "categories") {
+    return (
+      <Box
+        role="tablist"
+        sx={{
+          flex: "0 0 auto",
+          maxHeight: 250,
+          overflowY: "auto",
+          overflowX: "hidden",
+          p: 1,
+          borderRadius: "16px",
+          bgcolor: "rgba(0,0,0,0.2)",
+          boxShadow: "inset 0 1px 6px rgba(0,0,0,0.25)",
+          ...thinScroll("rgba(255,255,255,0.28)"),
+        }}
+      >
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(104px, 1fr))",
+            gap: 1,
+          }}
+        >
+          {items.map((item) => {
+            const isSelected = selectedItemId === item.id;
+
+            return (
+              <ButtonBase
+                key={item.id}
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => handleSelectItem(item)}
+                sx={{
+                  minWidth: 0,
+                  minHeight: 58,
+                  px: 1,
+                  borderRadius: "14px",
+                  fontSize: 14.5,
+                  fontWeight: isSelected ? 800 : 600,
+                  textAlign: "center",
+                  lineHeight: 1.45,
+                  color: isSelected
+                    ? tokens.accentInk
+                    : "rgba(255,255,255,0.9)",
+                  bgcolor: isSelected
+                    ? tokens.accent
+                    : "rgba(255,255,255,0.08)",
+                  border: "1px solid",
+                  borderColor: isSelected
+                    ? tokens.accent
+                    : "rgba(255,255,255,0.1)",
+                  boxShadow: isSelected
+                    ? "0 4px 12px rgba(0,0,0,0.25)"
+                    : "none",
+                  transition:
+                    "background-color 150ms ease, color 150ms ease, transform 90ms ease",
+                  "&:hover": {
+                    bgcolor: isSelected
+                      ? tokens.accent
+                      : "rgba(255,255,255,0.15)",
+                  },
+                  "&:active": { transform: "scale(0.96)" },
+                  ...focusRing,
+                  ...calm,
+                }}
+              >
+                <Box
+                  component="span"
+                  sx={{
+                    display: "-webkit-box",
+                    WebkitBoxOrient: "vertical",
+                    WebkitLineClamp: 2,
+                    overflow: "hidden",
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  <Typography>{item.name}</Typography>
+                </Box>
+              </ButtonBase>
+            );
+          })}
+        </Box>
+      </Box>
+    );
+  }
+
+  /* ---------- Foods: tappable menu tiles ---------- */
   return (
     <Box
       sx={{
-        flex: type === "foods" ? 1 : "0 0 auto",
-        maxHeight: type === "foods" ? 280 : 200,
+        flex: 1,
+        minHeight: 0,
         overflowY: "auto",
         overflowX: "hidden",
         p: 1,
-        border: "1px solid",
-        borderColor: "rgba(255,255,255,0.12)",
-        borderRadius: "14px",
-        bgcolor: "primary.dark",
-
-        "&::-webkit-scrollbar": {
-          width: "5px",
-        },
-
-        "&::-webkit-scrollbar-thumb": {
-          bgcolor: "#899690",
-          borderRadius: "10px",
-        },
-
-        "&::-webkit-scrollbar-track": {
-          bgcolor: "transparent",
-        },
+        borderRadius: "16px",
+        bgcolor: "rgba(0,0,0,0.2)",
+        boxShadow: "inset 0 1px 6px rgba(0,0,0,0.25)",
+        ...thinScroll("rgba(255,255,255,0.28)"),
       }}
     >
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns:
-            type === "categories"
-              ? "repeat(auto-fill, minmax(100px, 1fr))"
-              : "repeat(2, minmax(0, 1fr))",
+          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
           gap: 1,
         }}
       >
         {items.map((item) => {
-          const isSelected =
-            type === "categories" && selectedItemId === item.id;
+          const price = (item as Food).price;
 
           return (
             <ButtonBase
               key={item.id}
               onClick={() => handleSelectItem(item)}
-              aria-pressed={type === "categories" ? isSelected : undefined}
+              aria-label={`افزودن ${item.name}`}
               sx={{
                 minWidth: 0,
-                minHeight: type === "categories" ? 44 : 52,
-                px: 1,
-                py: 1,
-                borderRadius: "12px",
+                minHeight: 88,
+                p: 1.25,
+                borderRadius: "14px",
                 display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-
-                bgcolor: isSelected
-                  ? "rgba(255,255,255,0.16)"
-                  : "rgba(255,255,255,0.07)",
-
-                border: "1px solid",
-                borderColor: isSelected
-                  ? "secondary.main"
-                  : "rgba(255,255,255,0.08)",
-
+                flexDirection: "column",
+                alignItems: "stretch",
+                justifyContent: "space-between",
+                textAlign: "start",
+                gap: 0.75,
+                bgcolor: "rgba(255,255,255,0.08)",
+                border: "1px solid rgba(255,255,255,0.1)",
                 transition:
-                  "background-color 150ms ease, border-color 150ms ease",
-
+                  "background-color 150ms ease, border-color 150ms ease, transform 90ms ease",
                 "&:hover": {
-                  bgcolor: "rgba(255,255,255,0.12)",
-                  borderColor: isSelected
-                    ? "secondary.main"
-                    : "rgba(255,255,255,0.2)",
+                  bgcolor: "rgba(255,255,255,0.15)",
+                  borderColor: "rgba(255,255,255,0.28)",
                 },
-
-                "&:focus-visible": {
-                  outline: "2px solid",
-                  outlineColor: "secondary.main",
-                  outlineOffset: "2px",
+                "&:hover .food-add": {
+                  bgcolor: tokens.accent,
+                  color: tokens.accentInk,
                 },
-
-                ...(isSelected && {
-                  color: "secondary.main",
-                }),
+                "&:active": { transform: "scale(0.96)" },
+                ...focusRing,
+                ...calm,
               }}
             >
               <Typography
                 sx={{
-                  color: "grey.50",
-                  fontSize: type === "categories" ? 14 : 15,
-                  fontWeight: isSelected ? 700 : 500,
-                  textAlign: "center",
+                  color: "common.white",
+                  fontSize: 14,
+                  fontWeight: 700,
                   lineHeight: 1.5,
                   overflowWrap: "anywhere",
                   display: "-webkit-box",
@@ -120,6 +180,43 @@ const FoodBox = <T extends Item>({
               >
                 {item.name}
               </Typography>
+
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 0.5,
+                }}
+              >
+                <Typography
+                  component="span"
+                  sx={{
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    color: "rgba(255,255,255,0.7)",
+                  }}
+                >
+                  {typeof price === "number" ? `${fa(price)} تومان` : ""}
+                </Typography>
+
+                <Box
+                  className="food-add"
+                  sx={{
+                    width: 26,
+                    height: 26,
+                    flexShrink: 0,
+                    display: "grid",
+                    placeItems: "center",
+                    borderRadius: "9px",
+                    color: tokens.accent,
+                    bgcolor: `${tokens.accent}29`,
+                    transition: "background-color 150ms ease, color 150ms ease",
+                  }}
+                >
+                  <AddRoundedIcon sx={{ fontSize: 18 }} />
+                </Box>
+              </Box>
             </ButtonBase>
           );
         })}

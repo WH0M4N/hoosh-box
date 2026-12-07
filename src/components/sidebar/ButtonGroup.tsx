@@ -1,120 +1,73 @@
-import Button from "@mui/material/Button";
-import IconButton from "@mui/material/IconButton";
-import Stack from "@mui/material/Stack";
-import Box from "@mui/material/Box";
-import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import { Box, Button, IconButton, Stack, Tooltip } from "@mui/material";
+import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
-import { Tooltip } from "@mui/material";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import { calm, focusRing, tokens } from "../../ui/tokens";
+
+const ghost = {
+  minHeight: 42,
+  borderRadius: "12px",
+  color: "rgba(255,255,255,0.9)",
+  bgcolor: "rgba(255,255,255,0.07)",
+  border: "1px solid rgba(255,255,255,0.12)",
+  fontSize: 12.5,
+  fontWeight: 600,
+  whiteSpace: "nowrap" as const,
+  "& .MuiButton-startIcon": { ml: 0.75, mr: 0 },
+  "&:hover": { bgcolor: "rgba(255,255,255,0.15)" },
+  ...focusRing,
+  ...calm,
+};
 
 const ButtonGroup = () => {
   return (
-    <Box
-      sx={{
-        width: "100%",
-        p: 0.75,
-        borderRadius: "14px",
-        bgcolor: "primary.dark",
-        border: "1px solid rgba(255,255,255,0.1)",
-        boxShadow: "0 3px 10px rgba(0,0,0,0.12)",
-      }}
-    >
+    <Box sx={{ flexShrink: 0 }}>
       <Stack spacing={1}>
-        {/* Main action */}
+        <Stack direction="row" sx={{ gap: 1 }}>
+          <Tooltip title="بستن پنل">
+            <IconButton
+              aria-label="بستن پنل"
+              sx={{ ...ghost, width: 42, minWidth: 42, p: 0 }}
+            >
+              <ChevronLeftIcon sx={{ rotate: "180deg" }} />
+            </IconButton>
+          </Tooltip>
+
+          <Button fullWidth startIcon={<ReceiptLongOutlinedIcon />} sx={ghost}>
+            فاکتور فعلی
+          </Button>
+
+          <Button fullWidth startIcon={<PrintOutlinedIcon />} sx={ghost}>
+            چاپ
+          </Button>
+        </Stack>
+
+        {/* The one action that matters – the only large saffron block in the UI */}
         <Button
           fullWidth
           variant="contained"
-          color="secondary"
+          startIcon={<PaymentsOutlinedIcon />}
           sx={{
-            minHeight: 44,
-            borderRadius: "10px",
-            fontSize: 13,
-            fontWeight: 700,
-            boxShadow: "none",
+            minHeight: 52,
+            borderRadius: "14px",
+            fontSize: 16,
+            fontWeight: 800,
+            color: tokens.accentInk,
+            bgcolor: tokens.accent,
+            boxShadow: "0 6px 16px rgba(213,164,76,0.35)",
+            "& .MuiButton-startIcon": { ml: 1, mr: 0 },
             "&:hover": {
-              boxShadow: "none",
+              bgcolor: tokens.accentHover,
+              boxShadow: "0 8px 20px rgba(213,164,76,0.45)",
             },
+            "&:active": { transform: "scale(0.985)" },
+            ...focusRing,
+            ...calm,
           }}
         >
           تسویه
         </Button>
-
-        {/* View bill */}
-        <Button
-          fullWidth
-          startIcon={<ReceiptLongOutlinedIcon />}
-          sx={{
-            minHeight: 42,
-            borderRadius: "10px",
-            bgcolor: "rgba(255,255,255,0.08)",
-            border: "1px solid rgba(255,255,255,0.1)",
-            color: "grey.50",
-            fontSize: 12,
-            fontWeight: 500,
-            "& .MuiButton-startIcon": {
-              ml: 1,
-              mr: 0,
-            },
-            "&:hover": {
-              bgcolor: "rgba(255,255,255,0.15)",
-            },
-          }}
-        >
-          مشاهده فاکتور فعلی
-        </Button>
-
-        {/* Secondary actions */}
-        <Stack direction="row-reverse" sx={{ gap: 1 }}>
-          <Button
-            fullWidth
-            startIcon={<PrintOutlinedIcon />}
-            sx={{
-              minHeight: 40,
-              minWidth: 0,
-              borderRadius: "10px",
-              bgcolor: "rgba(255,255,255,0.08)",
-              border: "1px solid rgba(255,255,255,0.1)",
-              color: "grey.50",
-              fontSize: 11.5,
-              fontWeight: 500,
-              whiteSpace: "nowrap",
-              "& .MuiButton-startIcon": {
-                ml: 0.5,
-                mr: 0,
-              },
-              "&:hover": {
-                bgcolor: "rgba(255,255,255,0.15)",
-              },
-            }}
-          >
-            چاپ فاکتور
-          </Button>
-
-          <Tooltip title="بستن پنل">
-            <IconButton
-              sx={{
-                p: 1,
-                width: 42,
-                minWidth: 42,
-                borderRadius: "10px",
-                color: "grey.50",
-                bgcolor: "rgba(255,255,255,0.08)",
-                border: "1px solid rgba(255,255,255,0.1)",
-                "&:hover": {
-                  bgcolor: "rgba(255,255,255,0.15)",
-                },
-              }}
-            >
-              <ChevronLeftIcon
-                sx={{
-                  width: 24,
-                  height: 24,
-                  rotate: "180deg",
-                }}
-              />
-            </IconButton>
-          </Tooltip>
-        </Stack>
       </Stack>
     </Box>
   );

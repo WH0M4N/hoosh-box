@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Box, Divider, Stack, Typography } from "@mui/material";
+import { Box, Stack, Typography } from "@mui/material";
 import TableFilters from "../../../components/dashboard/tables/TableFilters";
 import TablesGrid from "../../../components/dashboard/tables/TablesGrid";
 import type { CafeSection, CafeTable } from "../../../types/tables";
+import { fa, tokens } from "../../../ui/tokens";
 
 interface Props {
   selectedTableId: number | null;
@@ -39,6 +40,17 @@ const tablesBySection: Record<string, CafeTable[]> = {
   vip: createTables(5, 5, 6),
 };
 
+const Legend = ({ color, label }: { color: string; label: string }) => (
+  <Stack direction="row" sx={{ alignItems: "center", gap: 0.75 }}>
+    <Box sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: color }} />
+    <Typography
+      sx={{ fontSize: 12.5, fontWeight: 600, color: tokens.textMuted }}
+    >
+      {label}
+    </Typography>
+  </Stack>
+);
+
 const Tables = ({ selectedTableId, onSelectTable }: Props) => {
   const [selectedSectionId, setSelectedSectionId] = useState(sections[0].id);
 
@@ -55,23 +67,37 @@ const Tables = ({ selectedTableId, onSelectTable }: Props) => {
         minHeight: 320,
         display: "flex",
         flexDirection: "column",
-        bgcolor: "background.paper",
-        border: "1px solid",
-        borderColor: "divider",
-        borderRadius: 2.5,
+        bgcolor: tokens.surface,
+        border: `1px solid ${tokens.border}`,
+        borderRadius: "20px",
+        boxShadow: "0 6px 20px rgba(20,48,45,0.08)",
         p: 2,
+        gap: 1.5,
         overflow: "hidden",
       }}
     >
-      {/* Main content */}
+      {/* Header: title on one side, live status on the other */}
+      <Stack
+        direction="row"
+        sx={{
+          flexShrink: 0,
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        <Typography sx={{ fontSize: 16, fontWeight: 900, color: tokens.text }}>
+          میزها
+        </Typography>
+
+        <Stack direction="row" sx={{ gap: 2 }}>
+          <Legend color={tokens.free} label={`خالی ${fa(availableCount)}`} />
+          <Legend color={tokens.busy} label={`پر ${fa(occupiedCount)}`} />
+        </Stack>
+      </Stack>
+
       <Stack
         direction={{ xs: "column", md: "row" }}
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          gap: 1.5,
-          overflow: "hidden",
-        }}
+        sx={{ flex: 1, minHeight: 0, gap: 1.5, overflow: "hidden" }}
       >
         <TableFilters
           sections={sections}
@@ -84,59 +110,6 @@ const Tables = ({ selectedTableId, onSelectTable }: Props) => {
           selectedTableId={selectedTableId}
           onTableSelect={onSelectTable}
         />
-      </Stack>
-
-      {/* Footer */}
-      <Divider sx={{ flexShrink: 0, mt: 1.5, mb: 1.25 }} />
-
-      <Stack
-        direction="row"
-        sx={{
-          flexShrink: 0,
-          alignItems: "center",
-          justifyContent: "space-between",
-          minHeight: 24,
-        }}
-      >
-        <Stack direction="row" sx={{ alignItems: "center", gap: 3 }}>
-          <Stack
-            direction="row"
-            sx={{ alignItems: "center", justifyContent: "center", gap: 0.75 }}
-          >
-            <Box
-              sx={{
-                width: 9,
-                height: 9,
-                flexShrink: 0,
-                borderRadius: "50%",
-                bgcolor: "success.main",
-              }}
-            />
-
-            <Typography variant="caption" sx={{ color: "text.secondary" }}>
-              خالی: {availableCount}
-            </Typography>
-          </Stack>
-
-          <Stack
-            direction="row"
-            sx={{ alignItems: "center", justifyContent: "center", gap: 0.75 }}
-          >
-            <Box
-              sx={{
-                width: 9,
-                height: 9,
-                flexShrink: 0,
-                borderRadius: "50%",
-                bgcolor: "warning.main",
-              }}
-            />
-
-            <Typography variant="caption" sx={{ color: "text.secondary" }}>
-              پر: {occupiedCount}
-            </Typography>
-          </Stack>
-        </Stack>
       </Stack>
     </Box>
   );

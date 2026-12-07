@@ -7,6 +7,7 @@ import Foods from "../../components/sidebar/Foods";
 
 import type { Category, Food } from "../../shared/types/Category";
 import { categories } from "../../data/categories";
+import { tokens } from "../../ui/tokens";
 
 interface Props {
   onAddFood: (food: Food) => void;
@@ -29,29 +30,31 @@ const Sidebar = ({ onAddFood }: Props) => {
 
   return (
     <Box
+      component="aside"
       sx={{
         direction: "rtl",
         width: "100%",
-        height: "auto",
         minHeight: 0,
+        m: "4px",
+        p: 1.5,
         display: "flex",
         flexDirection: "column",
-        bgcolor: "primary.main",
-        borderRadius: "16px",
-        m: "4px",
-        p: "8px 12px",
-        boxShadow: "0px 0px 15px 2px rgba(0,0,0,0.25)",
         gap: 1.5,
+        overflow: "hidden",
+        borderRadius: "20px",
+        background: `linear-gradient(175deg, ${tokens.inkRaised} 0%, ${tokens.ink} 70%)`,
+        boxShadow: "0 12px 32px rgba(8,30,28,0.32)",
       }}
     >
-      <ButtonGroup />
-
+      {/* Menu first, payment actions pinned at the bottom (easy to reach, hard to hit by accident) */}
       <Categories
         selectedCategoryId={selectedCategoryId}
         handleSelectCategory={handleSelectCategory}
       />
 
       <Foods foods={selectedFoods} handleSelectedFood={onAddFood} />
+
+      <ButtonGroup />
     </Box>
   );
 };

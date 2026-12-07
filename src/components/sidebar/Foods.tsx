@@ -1,4 +1,5 @@
 import { Box, Typography } from "@mui/material";
+import RestaurantMenuOutlinedIcon from "@mui/icons-material/RestaurantMenuOutlined";
 
 import type { Food } from "../../shared/types/Category";
 import FoodBox from "./FoodBox";
@@ -16,18 +17,25 @@ const Foods = ({ foods, handleSelectedFood }: Props) => {
           flex: 1,
           minHeight: 0,
           display: "flex",
+          flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          borderRadius: "14px",
-          bgcolor: "primary.dark",
-          border: "1px solid rgba(255,255,255,0.1)",
+          gap: 1,
+          borderRadius: "16px",
+          bgcolor: "rgba(0,0,0,0.2)",
+          border: "1px dashed rgba(255,255,255,0.18)",
           p: 2,
         }}
       >
+        <RestaurantMenuOutlinedIcon sx={{ color: "rgba(255,255,255,0.45)" }} />
         <Typography
-          sx={{ color: "text.secondary", textAlign: "center", fontSize: 14 }}
+          sx={{
+            color: "rgba(255,255,255,0.7)",
+            textAlign: "center",
+            fontSize: 14,
+          }}
         >
-          محصولی برای نمایش وجود ندارد
+          این دسته هنوز محصولی ندارد
         </Typography>
       </Box>
     );
