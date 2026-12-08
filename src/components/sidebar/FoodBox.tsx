@@ -1,5 +1,5 @@
 import { Box, ButtonBase, Typography } from "@mui/material";
-import AddRoundedIcon from "@mui/icons-material/AddRounded";
+// import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import type { Category, Food } from "../../shared/types/Category";
 import { calm, fa, focusRing, thinScroll, tokens } from "../../ui/tokens";
 
@@ -20,7 +20,6 @@ const FoodBox = <T extends Item>({
   selectedItemId,
   type,
 }: Props<T>) => {
-  /* ---------- Categories: roomy, thumb-sized tiles ---------- */
   if (type === "categories") {
     return (
       <Box
@@ -107,7 +106,6 @@ const FoodBox = <T extends Item>({
     );
   }
 
-  /* ---------- Foods: tappable menu tiles ---------- */
   return (
     <Box
       sx={{
@@ -139,7 +137,7 @@ const FoodBox = <T extends Item>({
               aria-label={`افزودن ${item.name}`}
               sx={{
                 minWidth: 0,
-                minHeight: 88,
+                minHeight: 66,
                 p: 1.25,
                 borderRadius: "14px",
                 display: "flex",
@@ -200,7 +198,7 @@ const FoodBox = <T extends Item>({
                   {typeof price === "number" ? `${fa(price)} تومان` : ""}
                 </Typography>
 
-                <Box
+                {/* <Box
                   className="food-add"
                   sx={{
                     width: 26,
@@ -215,7 +213,7 @@ const FoodBox = <T extends Item>({
                   }}
                 >
                   <AddRoundedIcon sx={{ fontSize: 18 }} />
-                </Box>
+                </Box> */}
               </Box>
             </ButtonBase>
           );

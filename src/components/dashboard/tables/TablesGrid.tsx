@@ -8,8 +8,6 @@ interface Props {
   onTableSelect: (tableId: number) => void;
 }
 
-const MAX_SEAT_DOTS = 8;
-
 const TablesGrid = ({ tables, selectedTableId, onTableSelect }: Props) => {
   return (
     <Box
@@ -35,7 +33,7 @@ const TablesGrid = ({ tables, selectedTableId, onTableSelect }: Props) => {
             lg: "repeat(5, minmax(0, 1fr))",
             xl: "repeat(6, minmax(0, 1fr))",
           },
-          gap: 1,
+          gap: 0.85,
         }}
       >
         {tables.map((table) => {
@@ -54,45 +52,43 @@ const TablesGrid = ({ tables, selectedTableId, onTableSelect }: Props) => {
               aria-label={`میز ${table.number}، ${isOccupied ? "پر" : "خالی"}، ظرفیت ${table.capacity} نفر`}
               sx={{
                 width: "100%",
-                minHeight: 92,
-                p: 1.25,
+                minHeight: 82,
+                p: 1,
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "stretch",
                 justifyContent: "space-between",
                 textAlign: "start",
-                borderRadius: "14px",
+                borderRadius: "13px",
                 color: fg,
                 bgcolor: isSelected ? tokens.brand : statusSoft,
                 border: "1.5px solid",
                 borderColor: isSelected ? tokens.brand : "transparent",
                 boxShadow: isSelected
-                  ? `0 0 0 3px ${tokens.accent}, 0 6px 14px rgba(23,79,74,0.3)`
+                  ? `0 0 0 2px ${tokens.accent}, 0 4px 12px rgba(23,79,74,0.2)`
                   : "none",
                 transition:
-                  "background-color 150ms ease, box-shadow 150ms ease, transform 90ms ease",
+                  "background-color 180ms ease, box-shadow 180ms ease, transform 120ms ease",
                 "&:hover": {
                   borderColor: isSelected ? tokens.brand : statusMain,
                 },
                 "&:active": { transform: "scale(0.97)" },
                 ...focusRing,
                 ...calm,
-                ...(isSelected && {
-                  boxShadow: "0px 0px 50px 22px rgba(34, 60, 80, 0.23)",
-                }),
               }}
             >
-              {/* Number + status pill */}
+              {/* Number + status */}
               <Stack
                 direction="row"
                 sx={{
                   width: "100%",
                   alignItems: "center",
                   justifyContent: "space-between",
+                  gap: 0.5,
                 }}
               >
                 <Typography
-                  sx={{ fontSize: 24, fontWeight: 900, lineHeight: 1.1 }}
+                  sx={{ fontSize: 21, fontWeight: 900, lineHeight: 1.1 }}
                 >
                   {fa(table.number)}
                 </Typography>
@@ -102,8 +98,8 @@ const TablesGrid = ({ tables, selectedTableId, onTableSelect }: Props) => {
                   sx={{
                     alignItems: "center",
                     gap: 0.5,
-                    px: 0.9,
-                    py: 0.2,
+                    px: 0.75,
+                    py: 0.15,
                     borderRadius: "999px",
                     bgcolor: isSelected
                       ? "rgba(255,255,255,0.16)"
@@ -112,8 +108,9 @@ const TablesGrid = ({ tables, selectedTableId, onTableSelect }: Props) => {
                 >
                   <Box
                     sx={{
-                      width: 7,
-                      height: 7,
+                      width: 6,
+                      height: 6,
+                      flexShrink: 0,
                       borderRadius: "50%",
                       bgcolor: isSelected
                         ? isOccupied
@@ -122,59 +119,28 @@ const TablesGrid = ({ tables, selectedTableId, onTableSelect }: Props) => {
                         : statusMain,
                     }}
                   />
+
                   <Typography
-                    sx={{ fontSize: 11.5, fontWeight: 800, color: fg }}
+                    sx={{ fontSize: 10.5, fontWeight: 800, color: fg }}
                   >
                     {isOccupied ? "پر" : "خالی"}
                   </Typography>
                 </Stack>
               </Stack>
 
-              {/* Seats: one dot per chair, so capacity reads at a glance */}
-              <Stack
-                direction="row"
+              {/* Capacity */}
+              <Typography
                 sx={{
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 0.5,
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  whiteSpace: "nowrap",
+                  color: isSelected
+                    ? "rgba(255,255,255,0.85)"
+                    : tokens.textMuted,
                 }}
               >
-                <Stack
-                  direction="row"
-                  sx={{ gap: 0.4, flexWrap: "wrap" }}
-                  aria-hidden
-                >
-                  {Array.from({
-                    length: Math.min(table.capacity, MAX_SEAT_DOTS),
-                  }).map((_, index) => (
-                    <Box
-                      key={index}
-                      sx={{
-                        width: 6,
-                        height: 6,
-                        borderRadius: "2px",
-                        bgcolor: isSelected
-                          ? "rgba(255,255,255,0.75)"
-                          : statusMain,
-                        opacity: isSelected ? 1 : 0.55,
-                      }}
-                    />
-                  ))}
-                </Stack>
-
-                <Typography
-                  sx={{
-                    fontSize: 12,
-                    fontWeight: 600,
-                    whiteSpace: "nowrap",
-                    color: isSelected
-                      ? "rgba(255,255,255,0.85)"
-                      : tokens.textMuted,
-                  }}
-                >
-                  {fa(table.capacity)} نفر
-                </Typography>
-              </Stack>
+                {fa(table.capacity)} نفر
+              </Typography>
             </ButtonBase>
           );
         })}
