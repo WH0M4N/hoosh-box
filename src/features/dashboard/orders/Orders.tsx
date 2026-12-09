@@ -28,6 +28,8 @@ import {
 import useCountUp from "../../../hooks/useCountUp";
 import DiscountTypeSwitch from "../../../components/dashboard/orders/DiscountTypeSwitch";
 import OrderItemCard from "../../../components/dashboard/orders/OrderItemCard";
+import { Grow } from "@mui/material";
+import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 
 interface OrdersProps {
   tableId: number | null;
@@ -223,195 +225,241 @@ const Orders = ({
           background: `linear-gradient(160deg, ${tokens.brand} 0%, ${tokens.ink} 100%)`,
         }}
       >
-        <Collapse in={discountOpen} timeout={260}>
-          <Stack
-            direction="row"
-            sx={{
-              alignItems: "center",
-              gap: 1,
-              pt: 1.25,
-              pb: 1.25,
-              borderBottom: "1px solid rgba(255,255,255,0.14)",
-            }}
-          >
-            <DiscountTypeSwitch
-              value={discount.type}
-              onChange={(type) => onDiscountChange({ type, value: 0 })}
-            />
-
-            <TextField
-              size="small"
-              type="number"
-              autoFocus={discountOpen}
-              value={discount.value === 0 ? "" : discount.value}
-              onChange={(event) => {
-                const raw = Math.max(0, Number(event.target.value));
-                onDiscountChange({
-                  ...discount,
-                  value: discount.type === "percent" ? Math.min(100, raw) : raw,
-                });
-              }}
-              placeholder={
-                discount.type === "percent" ? "مثلاً ۱۰" : "مبلغ تخفیف"
-              }
-              slotProps={{
-                htmlInput: { min: 0, inputMode: "numeric" },
-                input: {
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <Typography
-                        sx={{ fontSize: 12, color: tokens.textMuted }}
-                      >
-                        {discount.type === "percent" ? "٪" : "تومان"}
-                      </Typography>
-                    </InputAdornment>
-                  ),
-                },
-              }}
-              sx={{
-                flex: 1,
-                minWidth: 0,
-                maxWidth: 220,
-                "& .MuiOutlinedInput-root": {
-                  height: 40,
-                  borderRadius: "12px",
-                  bgcolor: "common.white",
-                  fontWeight: 700,
-                },
-              }}
-            />
-
-            <Tooltip title="حذف تخفیف">
-              <span>
-                <IconButton
-                  aria-label="حذف تخفیف"
-                  disabled={!hasDiscount}
-                  onClick={() => onDiscountChange({ ...discount, value: 0 })}
-                  sx={{
-                    width: 36,
-                    height: 36,
-                    color: "rgba(255,255,255,0.85)",
-                    "&.Mui-disabled": { color: "rgba(255,255,255,0.25)" },
-                    ...focusRing,
-                  }}
-                >
-                  <CloseRoundedIcon sx={{ fontSize: 19 }} />
-                </IconButton>
-              </span>
-            </Tooltip>
-          </Stack>
-        </Collapse>
-
         <Stack
           direction="row"
           sx={{ alignItems: "center", gap: 1.5, py: 1.25, flexWrap: "wrap" }}
         >
-          <ButtonBase
-            onClick={() => setDiscountOpen((previous) => !previous)}
-            aria-expanded={discountOpen}
-            sx={{
-              height: 42,
-              px: 1.5,
-              gap: 0.75,
-              borderRadius: "12px",
-              fontSize: 13,
-              fontWeight: 700,
-              color: hasDiscount ? tokens.accentInk : "rgba(255,255,255,0.92)",
-              bgcolor: hasDiscount ? tokens.accent : "rgba(255,255,255,0.1)",
-              border: "1px solid",
-              borderColor: hasDiscount
-                ? tokens.accent
-                : "rgba(255,255,255,0.16)",
-              transition: "background-color 200ms ease, color 200ms ease",
-              "&:hover": {
-                bgcolor: hasDiscount
-                  ? tokens.accentHover
-                  : "rgba(255,255,255,0.18)",
-              },
-              ...focusRing,
-              ...calm,
-            }}
-          >
-            <LocalOfferOutlinedIcon sx={{ fontSize: 18 }} />
-            <Typography sx={{ fontSize: 12 }}>{discountLabel}</Typography>
-            <ExpandLessRoundedIcon
-              sx={{
-                fontSize: 18,
-                transform: discountOpen ? "rotate(0deg)" : "rotate(180deg)",
-                transition: "transform 260ms ease",
-              }}
-            />
-          </ButtonBase>
-
-          {/* Final amount, with the saved amount popping in beside the label */}
-          <Box sx={{ flex: 1, minWidth: 160 }}>
-            <Stack
-              direction="row"
-              sx={{ alignItems: "center", gap: 0.75, height: 20 }}
+          <Box sx={{ position: "relative" }}>
+            <Grow
+              in={discountOpen}
+              timeout={220}
+              unmountOnExit
+              style={{ transformOrigin: "bottom center" }}
             >
-              <Typography
-                sx={{ fontSize: 12.5, color: "rgba(255,255,255,0.72)" }}
+              <Stack
+                direction="row"
+                sx={{
+                  position: "absolute",
+                  bottom: "calc(100% + 8px)",
+                  insetInlineStart: 0,
+                  zIndex: 5,
+                  alignItems: "center",
+                  gap: 0.75,
+                  p: 0.75,
+                  width: "max-content",
+                  borderRadius: "14px",
+                  bgcolor: "#fffffff10",
+                  backdropFilter: "blur(24px) saturate(180%)",
+                  border: "2px solid #ffffffb3",
+                  boxShadow: "inset 0 2px #fff, 0 20px 40px #002",
+                  backgroundImage: "linearGradient(#fff8, #000)",
+                  // border: "1px solid rgba(255,255,255,0.18)",
+                }}
               >
-                مبلغ نهایی
-              </Typography>
+                <DiscountTypeSwitch
+                  value={discount.type}
+                  onChange={(type) => onDiscountChange({ type, value: 0 })}
+                />
 
-              <Collapse
-                in={discountAmount > 0}
-                orientation="horizontal"
-                timeout={300}
-              >
-                <Box
-                  sx={{
-                    px: 0.9,
-                    borderRadius: "999px",
-                    whiteSpace: "nowrap",
-                    bgcolor: "rgba(155,231,196,0.18)",
-                    color: "#9BE7C4",
-                    fontSize: 11.5,
-                    fontWeight: 800,
-                    lineHeight: "20px",
+                <TextField
+                  size="small"
+                  type="number"
+                  autoFocus
+                  value={discount.value === 0 ? "" : discount.value}
+                  onChange={(event) => {
+                    const raw = Math.max(0, Number(event.target.value));
+                    onDiscountChange({
+                      ...discount,
+                      value:
+                        discount.type === "percent" ? Math.min(100, raw) : raw,
+                    });
                   }}
-                >
-                  {fa(discountAmount)} تومان تخفیف
-                </Box>
-              </Collapse>
-            </Stack>
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === "Escape") {
+                      setDiscountOpen(false);
+                    }
+                  }}
+                  placeholder={discount.type === "percent" ? "۱۰" : "مبلغ"}
+                  slotProps={{
+                    htmlInput: { min: 0, inputMode: "numeric" },
+                    input: {
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          <Typography
+                            sx={{ fontSize: 12, color: tokens.textMuted }}
+                          >
+                            {discount.type === "percent" ? "٪" : "تومان"}
+                          </Typography>
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                  sx={{
+                    width: discount.type === "percent" ? 110 : 150,
+                    transition: "width 200ms ease",
+                    "& .MuiOutlinedInput-root": {
+                      height: 36,
+                      borderRadius: "10px",
+                      bgcolor: "common.white",
+                      fontWeight: 700,
+                    },
+                  }}
+                />
 
-            <Typography
+                <Tooltip title="حذف تخفیف">
+                  <span>
+                    <IconButton
+                      aria-label="حذف تخفیف"
+                      disabled={!hasDiscount}
+                      onClick={() =>
+                        onDiscountChange({ ...discount, value: 0 })
+                      }
+                      sx={{
+                        width: 34,
+                        height: 34,
+                        color: "rgba(255,255,255,0.85)",
+                        "&.Mui-disabled": { color: "rgba(255,255,255,0.25)" },
+                        ...focusRing,
+                      }}
+                    >
+                      <DeleteOutlineRoundedIcon sx={{ fontSize: 19 }} />
+                    </IconButton>
+                  </span>
+                </Tooltip>
+
+                <Tooltip title="بستن">
+                  <IconButton
+                    aria-label="بستن بخش تخفیف"
+                    onClick={() => setDiscountOpen(false)}
+                    sx={{
+                      width: 34,
+                      height: 34,
+                      color: "rgba(255,255,255,0.85)",
+                      bgcolor: "rgba(255,255,255,0.1)",
+                      "&:hover": { bgcolor: "rgba(255,255,255,0.2)" },
+                      ...focusRing,
+                    }}
+                  >
+                    <CloseRoundedIcon sx={{ fontSize: 19 }} />
+                  </IconButton>
+                </Tooltip>
+              </Stack>
+            </Grow>
+
+            <ButtonBase
+              onClick={() => setDiscountOpen((previous) => !previous)}
+              aria-expanded={discountOpen}
               sx={{
-                fontSize: 22,
-                fontWeight: 900,
-                lineHeight: 1.25,
-                whiteSpace: "nowrap",
+                height: 42,
+                px: 1.5,
+                gap: 0.75,
+                borderRadius: "12px",
+                fontSize: 13,
+                fontWeight: 700,
+                color: hasDiscount
+                  ? tokens.accentInk
+                  : "rgba(255,255,255,0.92)",
+                bgcolor: hasDiscount ? tokens.accent : "rgba(255,255,255,0.1)",
+                border: "1px solid",
+                borderColor: hasDiscount
+                  ? tokens.accent
+                  : "rgba(255,255,255,0.16)",
+                transition: "background-color 200ms ease, color 200ms ease",
+                "&:hover": {
+                  bgcolor: hasDiscount
+                    ? tokens.accentHover
+                    : "rgba(255,255,255,0.18)",
+                },
+                ...focusRing,
+                ...calm,
               }}
             >
-              {formatPrice(animatedTotal)}
-            </Typography>
+              <LocalOfferOutlinedIcon sx={{ fontSize: 18 }} />
+              <Typography sx={{ fontSize: 12 }}>{discountLabel}</Typography>
+              <ExpandLessRoundedIcon
+                sx={{
+                  fontSize: 18,
+                  transform: discountOpen ? "rotate(0deg)" : "rotate(180deg)",
+                  transition: "transform 260ms ease",
+                }}
+              />
+            </ButtonBase>
           </Box>
 
-          <Button
-            disabled={!canSubmit}
-            onClick={onSubmit}
-            sx={{
-              minHeight: 48,
-              px: 3.5,
-              borderRadius: "13px",
-              fontSize: 15,
-              fontWeight: 800,
-              color: tokens.accentInk,
-              bgcolor: tokens.accent,
-              "&:hover": { bgcolor: tokens.accentHover },
-              "&:active": { transform: "scale(0.98)" },
-              "&.Mui-disabled": {
-                color: "rgba(255,255,255,0.45)",
-                bgcolor: "rgba(255,255,255,0.12)",
-              },
-              ...focusRing,
-              ...calm,
-            }}
+          <Stack
+            direction="row"
+            sx={{ alignItems: "center", gap: 1.5, py: 1.25, flexWrap: "wrap" }}
           >
-            ثبت سفارش
-          </Button>
+            {/* Final amount, with the saved amount popping in beside the label */}
+            <Box sx={{ flex: 1, minWidth: 160 }}>
+              <Stack
+                direction="row"
+                sx={{ alignItems: "center", gap: 0.75, height: 20 }}
+              >
+                <Typography
+                  sx={{ fontSize: 12.5, color: "rgba(255,255,255,0.72)" }}
+                >
+                  مبلغ نهایی
+                </Typography>
+
+                <Collapse
+                  in={discountAmount > 0}
+                  orientation="horizontal"
+                  timeout={300}
+                >
+                  <Box
+                    sx={{
+                      px: 0.9,
+                      borderRadius: "999px",
+                      whiteSpace: "nowrap",
+                      bgcolor: "rgba(155,231,196,0.18)",
+                      color: "#9BE7C4",
+                      fontSize: 11.5,
+                      fontWeight: 800,
+                      lineHeight: "20px",
+                    }}
+                  >
+                    {fa(discountAmount)} تومان تخفیف
+                  </Box>
+                </Collapse>
+              </Stack>
+
+              <Typography
+                sx={{
+                  fontSize: 22,
+                  fontWeight: 900,
+                  lineHeight: 1.25,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {formatPrice(animatedTotal)}
+              </Typography>
+            </Box>
+
+            <Button
+              disabled={!canSubmit}
+              onClick={onSubmit}
+              sx={{
+                minHeight: 48,
+                px: 3.5,
+                borderRadius: "13px",
+                fontSize: 15,
+                fontWeight: 800,
+                color: tokens.accentInk,
+                bgcolor: tokens.accent,
+                "&:hover": { bgcolor: tokens.accentHover },
+                "&:active": { transform: "scale(0.98)" },
+                "&.Mui-disabled": {
+                  color: "rgba(255,255,255,0.45)",
+                  bgcolor: "rgba(255,255,255,0.12)",
+                },
+                ...focusRing,
+                ...calm,
+              }}
+            >
+              ثبت سفارش
+            </Button>
+          </Stack>
         </Stack>
       </Box>
     </Box>

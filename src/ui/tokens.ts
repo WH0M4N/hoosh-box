@@ -19,25 +19,25 @@ export const tokens = {
   text: "#263633", // text.primary
   textMuted: "#5F6F6B", // slightly darker than text.secondary for small-text contrast
 } as const;
- 
+
 const faNumber = new Intl.NumberFormat("fa-IR");
 export const fa = (value: number) => faNumber.format(Math.round(value));
 export const formatPrice = (value: number) => `${fa(value)} تومان`;
- 
+
 export const calm = {
   "@media (prefers-reduced-motion: reduce)": {
     transition: "none",
     "&:active": { transform: "none" },
   },
 };
- 
+
 export const focusRing = {
   "&:focus-visible": {
     outline: `2px solid ${tokens.accent}`,
     outlineOffset: "2px",
   },
 };
- 
+
 export const thinScroll = (thumb: string) => ({
   scrollbarWidth: "thin" as const,
   scrollbarColor: `${thumb} transparent`,
@@ -45,4 +45,3 @@ export const thinScroll = (thumb: string) => ({
   "&::-webkit-scrollbar-thumb": { background: thumb, borderRadius: 10 },
   "&::-webkit-scrollbar-track": { background: "transparent" },
 });
- 
