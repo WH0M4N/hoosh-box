@@ -30,6 +30,8 @@ import DiscountTypeSwitch from "../../../components/dashboard/orders/DiscountTyp
 import OrderItemCard from "../../../components/dashboard/orders/OrderItemCard";
 import { Grow } from "@mui/material";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
+import KeyboardArrowUpRoundedIcon from "@mui/icons-material/KeyboardArrowUpRounded";
+import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
 
 interface OrdersProps {
   tableId: number | null;
@@ -53,6 +55,58 @@ const Orders = ({
   onSubmit,
 }: OrdersProps) => {
   const [discountOpen, setDiscountOpen] = useState(false);
+
+  const glassChip = {
+    width: 34,
+    height: 34,
+    color: "common.white",
+    bgcolor: "rgba(255,255,255,0.16)",
+    border: "1px solid rgba(255,255,255,0.3)",
+    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35)",
+    transition: "background-color 200ms ease, border-color 200ms ease",
+    "&:hover": {
+      bgcolor: "rgba(255,255,255,0.28)",
+      borderColor: "rgba(255,255,255,0.5)",
+    },
+    "&.Mui-disabled": {
+      color: "rgba(255,255,255,0.3)",
+      bgcolor: "rgba(255,255,255,0.06)",
+      borderColor: "rgba(255,255,255,0.12)",
+      boxShadow: "none",
+    },
+    ...focusRing,
+  } as const;
+
+  const step = discount.type === "percent" ? 1 : 1000;
+
+  const stepDiscount = (direction: 1 | -1) => {
+    const next = discount.value + direction * step;
+    onDiscountChange({
+      ...discount,
+      value:
+        discount.type === "percent"
+          ? Math.min(100, Math.max(0, next))
+          : Math.max(0, next),
+    });
+  };
+
+  const stepperButton = {
+    width: 20,
+    height: 12,
+    borderRadius: "5px",
+    color: "common.white",
+    bgcolor: "rgba(255,255,255,0.16)",
+    border: "1px solid rgba(255,255,255,0.28)",
+    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.3)",
+    transition: "background-color 150ms ease",
+    "&:hover": { bgcolor: "rgba(255,255,255,0.3)" },
+    "&:active": { bgcolor: "rgba(255,255,255,0.4)" },
+    "&.Mui-disabled": {
+      color: "rgba(255,255,255,0.28)",
+      bgcolor: "rgba(255,255,255,0.05)",
+      boxShadow: "none",
+    },
+  } as const;
 
   const subtotal = items.reduce(
     (total, item) => total + item.unitPrice * item.quantity,
@@ -240,20 +294,35 @@ const Orders = ({
                 direction="row"
                 sx={{
                   position: "absolute",
-                  bottom: "calc(100% + 8px)",
+                  bottom: "calc(100% + 10px)",
                   insetInlineStart: 0,
                   zIndex: 5,
                   alignItems: "center",
                   gap: 0.75,
-                  p: 0.75,
+                  p: 0.5,
                   width: "max-content",
-                  borderRadius: "14px",
-                  bgcolor: "#fffffff10",
-                  backdropFilter: "blur(24px) saturate(180%)",
-                  border: "2px solid #ffffffb3",
-                  boxShadow: "inset 0 2px #fff, 0 20px 40px #002",
-                  backgroundImage: "linearGradient(#fff8, #000)",
-                  // border: "1px solid rgba(255,255,255,0.18)",
+                  borderRadius: "18px",
+                  // tinted glass: translucent body + blur
+                  bgcolor: "rgba(16,44,40,0.55)",
+                  backdropFilter: "blur(6px) saturate(120%)",
+                  WebkitBackdropFilter: "blur(6px) saturate(120%)",
+                  border: "1px solid rgba(255,255,255,0.35)",
+                  boxShadow: [
+                    "inset 0 1px 0 rgba(255,255,255,0.55)", // top rim light
+                    "inset 0 -1px 0 rgba(255,255,255,0.08)",
+                    "0 16px 36px rgba(8,28,25,0.35)",
+                  ].join(", "),
+                  // glossy highlight sitting behind the content
+                  "&::before": {
+                    content: '""',
+                    position: "absolute",
+                    inset: 0,
+                    zIndex: -1,
+                    borderRadius: "inherit",
+                    pointerEvents: "none",
+                    background:
+                      "linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.04) 50%, rgba(255,255,255,0) 100%)",
+                  },
                 }}
               >
                 <DiscountTypeSwitch
@@ -281,27 +350,94 @@ const Orders = ({
                   }}
                   placeholder={discount.type === "percent" ? "۱۰" : "مبلغ"}
                   slotProps={{
-                    htmlInput: { min: 0, inputMode: "numeric" },
+                    htmlInput: { min: 0, step, inputMode: "numeric" },
                     input: {
                       endAdornment: (
-                        <InputAdornment position="end">
+                        <InputAdornment
+                          position="end"
+                          sx={{ gap: 0.75, marginInlineStart: 0.5 }}
+                        >
                           <Typography
-                            sx={{ fontSize: 12, color: tokens.textMuted }}
+                            sx={{
+                              fontSize: 12,
+                              color: "rgba(255,255,255,0.75)",
+                            }}
                           >
                             {discount.type === "percent" ? "٪" : "تومان"}
                           </Typography>
+
+                          <Stack sx={{ gap: "2px" }}>
+                            <ButtonBase
+                              aria-label="افزایش تخفیف"
+                              disabled={
+                                discount.type === "percent" &&
+                                discount.value >= 100
+                              }
+                              onMouseDown={(event) => event.preventDefault()}
+                              onClick={() => stepDiscount(1)}
+                              sx={stepperButton}
+                            >
+                              <KeyboardArrowUpRoundedIcon
+                                sx={{ fontSize: 14 }}
+                              />
+                            </ButtonBase>
+                            <ButtonBase
+                              aria-label="کاهش تخفیف"
+                              disabled={discount.value <= 0}
+                              onMouseDown={(event) => event.preventDefault()}
+                              onClick={() => stepDiscount(-1)}
+                              sx={stepperButton}
+                            >
+                              <KeyboardArrowDownRoundedIcon
+                                sx={{ fontSize: 14 }}
+                              />
+                            </ButtonBase>
+                          </Stack>
                         </InputAdornment>
                       ),
                     },
                   }}
                   sx={{
-                    width: discount.type === "percent" ? 110 : 150,
+                    width: discount.type === "percent" ? 126 : 166,
                     transition: "width 200ms ease",
+                    // hide the native spinner
+                    "& input[type=number]": { MozAppearance: "textfield" },
+                    "& input::-webkit-outer-spin-button, & input::-webkit-inner-spin-button":
+                      { WebkitAppearance: "none", margin: 0 },
                     "& .MuiOutlinedInput-root": {
+                      "& .MuiOutlinedInput-root": {
+                        height: 36,
+                        borderRadius: "999px",
+                        color: "common.white",
+                        fontWeight: 700,
+                        bgcolor: "rgba(255,255,255,0.14)",
+                        paddingInlineEnd: "8px", // breathing room for the stepper
+                        "& fieldset": { borderColor: "rgba(255,255,255,0.28)" },
+                        "&:hover fieldset": {
+                          borderColor: "rgba(255,255,255,0.5)",
+                        },
+                        "&.Mui-focused fieldset": {
+                          borderColor: tokens.canvas,
+                          borderWidth: 1,
+                        },
+                      },
                       height: 36,
-                      borderRadius: "10px",
-                      bgcolor: "common.white",
+                      borderRadius: "999px",
+                      color: "common.white",
                       fontWeight: 700,
+                      bgcolor: "rgba(255,255,255,0.14)",
+                      "& fieldset": { borderColor: "rgba(255,255,255,0.28)" },
+                      "&:hover fieldset": {
+                        borderColor: "rgba(255,255,255,0.5)",
+                      },
+                      "&.Mui-focused fieldset": {
+                        borderColor: tokens.canvas,
+                        borderWidth: 1,
+                      },
+                    },
+                    "& input::placeholder": {
+                      color: "rgba(255,255,255,0.6)",
+                      opacity: 1,
                     },
                   }}
                 />
@@ -315,11 +451,15 @@ const Orders = ({
                         onDiscountChange({ ...discount, value: 0 })
                       }
                       sx={{
-                        width: 34,
-                        height: 34,
-                        color: "rgba(255,255,255,0.85)",
-                        "&.Mui-disabled": { color: "rgba(255,255,255,0.25)" },
-                        ...focusRing,
+                        ...glassChip,
+                        color: "#FFB9B9",
+                        bgcolor: "rgba(255,110,110,0.18)",
+                        borderColor: "rgba(255,150,150,0.45)",
+                        "&:hover": {
+                          bgcolor: "rgba(255,110,110,0.32)",
+                          borderColor: "rgba(255,170,170,0.7)",
+                        },
+                        "&.Mui-disabled": glassChip["&.Mui-disabled"],
                       }}
                     >
                       <DeleteOutlineRoundedIcon sx={{ fontSize: 19 }} />
@@ -331,14 +471,7 @@ const Orders = ({
                   <IconButton
                     aria-label="بستن بخش تخفیف"
                     onClick={() => setDiscountOpen(false)}
-                    sx={{
-                      width: 34,
-                      height: 34,
-                      color: "rgba(255,255,255,0.85)",
-                      bgcolor: "rgba(255,255,255,0.1)",
-                      "&:hover": { bgcolor: "rgba(255,255,255,0.2)" },
-                      ...focusRing,
-                    }}
+                    sx={glassChip}
                   >
                     <CloseRoundedIcon sx={{ fontSize: 19 }} />
                   </IconButton>
@@ -356,19 +489,24 @@ const Orders = ({
                 borderRadius: "12px",
                 fontSize: 13,
                 fontWeight: 700,
-                color: hasDiscount
-                  ? tokens.accentInk
-                  : "rgba(255,255,255,0.92)",
-                bgcolor: hasDiscount ? tokens.accent : "rgba(255,255,255,0.1)",
+                color: hasDiscount ? tokens.accentInk : "common.white",
+                bgcolor: hasDiscount
+                  ? tokens.accent
+                  : discountOpen
+                    ? "rgba(255,255,255,0.28)"
+                    : "rgba(255,255,255,0.16)",
                 border: "1px solid",
                 borderColor: hasDiscount
                   ? tokens.accent
-                  : "rgba(255,255,255,0.16)",
+                  : "rgba(255,255,255,0.35)",
+                boxShadow: hasDiscount
+                  ? "none"
+                  : "inset 0 1px 0 rgba(255,255,255,0.3)",
                 transition: "background-color 200ms ease, color 200ms ease",
                 "&:hover": {
                   bgcolor: hasDiscount
                     ? tokens.accentHover
-                    : "rgba(255,255,255,0.18)",
+                    : "rgba(255,255,255,0.28)",
                 },
                 ...focusRing,
                 ...calm,
