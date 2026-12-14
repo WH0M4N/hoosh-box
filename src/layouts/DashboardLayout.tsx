@@ -13,15 +13,14 @@ const defaultDiscount: OrderDiscount = {
 
 const DashboardLayout = () => {
   const [selectedTableId, setSelectedTableId] = useState<number | null>(null);
-
   const [ordersByTable, setOrdersByTable] = useState<
     Record<number, OrderItem[]>
   >({});
-
   const [discountsByTable, setDiscountsByTable] = useState<
     Record<number, OrderDiscount>
   >({});
 
+  // ---------------------------- handlers
   const handleAddFood = (food: Food) => {
     if (selectedTableId === null) return;
 
@@ -52,7 +51,6 @@ const DashboardLayout = () => {
       };
     });
   };
-
   const handleQuantityChange = (foodId: number, quantity: number) => {
     if (selectedTableId === null || quantity < 1) return;
 
@@ -63,7 +61,6 @@ const DashboardLayout = () => {
       ),
     }));
   };
-
   const handleDescriptionChange = (foodId: number, description: string) => {
     if (selectedTableId === null) return;
 
@@ -74,7 +71,6 @@ const DashboardLayout = () => {
       ),
     }));
   };
-
   const handleRemoveItem = (foodId: number) => {
     if (selectedTableId === null) return;
 
@@ -85,7 +81,6 @@ const DashboardLayout = () => {
       ),
     }));
   };
-
   const handleDiscountChange = (discount: OrderDiscount) => {
     if (selectedTableId === null) return;
 

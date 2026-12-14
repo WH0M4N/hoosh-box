@@ -1,10 +1,18 @@
-import { Box, ButtonBase, Typography } from "@mui/material";
-// import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import { useState } from "react";
+import {
+  Box,
+  ButtonBase,
+  IconButton,
+  Menu,
+  MenuItem,
+  Typography,
+} from "@mui/material";
+import MoreVertRoundedIcon from "@mui/icons-material/MoreVertRounded";
+import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import type { Category, Food } from "../../shared/types/Category";
 import { calm, fa, focusRing, thinScroll, tokens } from "../../ui/tokens";
 
 type BoxType = "foods" | "categories";
-
 type Item = Category | Food;
 
 interface Props<T extends Item> {
@@ -14,12 +22,42 @@ interface Props<T extends Item> {
   type: BoxType;
 }
 
+const STOCK_WARNING_THRESHOLD = 10;
+
+const stockStatus = (capacity: number) => {
+  if (capacity <= 0) {
+    return {
+      color: tokens.busy,
+      background: tokens.busySoft,
+      label: "ناموجود",
+    };
+  }
+
+  if (capacity <= STOCK_WARNING_THRESHOLD) {
+    return {
+      color: "#C58A21",
+      background: "#FFF0D1",
+      label: "موجودی کم",
+    };
+  }
+
+  return {
+    color: tokens.free,
+    background: tokens.freeSoft,
+    label: "موجود",
+  };
+};
+
 const FoodBox = <T extends Item>({
   items,
   handleSelectItem,
   selectedItemId,
   type,
 }: Props<T>) => {
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+
+  const closeMenu = () => setMenuAnchor(null);
+
   if (type === "categories") {
     return (
       <Box
@@ -128,97 +166,193 @@ const FoodBox = <T extends Item>({
         }}
       >
         {items.map((item) => {
-          const price = (item as Food).price;
+          const food = item as Food;
+          const price = food.price;
+          const capacity = Math.max(0, food.capacity ?? 0);
+
+          const status = stockStatus(capacity);
+          const isSelected = selectedItemId === item.id;
 
           return (
-            <ButtonBase
+            <Box
               key={item.id}
-              onClick={() => handleSelectItem(item)}
-              aria-label={`افزودن ${item.name}`}
               sx={{
                 minWidth: 0,
-                minHeight: 66,
-                p: 1.25,
-                borderRadius: "14px",
+                minHeight: 76,
                 display: "flex",
-                flexDirection: "column",
                 alignItems: "stretch",
-                justifyContent: "space-between",
-                textAlign: "start",
-                gap: 0.75,
-                bgcolor: "rgba(255,255,255,0.08)",
-                border: "1px solid rgba(255,255,255,0.1)",
+                borderRadius: "14px",
+                bgcolor: isSelected
+                  ? "rgba(213,164,76,0.14)"
+                  : "rgba(255,255,255,0.08)",
+                border: "1px solid",
+                borderColor: isSelected ? tokens.accent : status.color,
+                boxShadow: isSelected ? `0 0 0 1px ${tokens.accent}40` : "none",
                 transition:
-                  "background-color 150ms ease, border-color 150ms ease, transform 90ms ease",
+                  "background-color 150ms ease, border-color 150ms ease",
                 "&:hover": {
-                  bgcolor: "rgba(255,255,255,0.15)",
-                  borderColor: "rgba(255,255,255,0.28)",
+                  bgcolor: isSelected
+                    ? "rgba(213,164,76,0.2)"
+                    : "rgba(255,255,255,0.14)",
                 },
-                "&:hover .food-add": {
-                  bgcolor: tokens.accent,
-                  color: tokens.accentInk,
+                "&:hover .food-menu-button": {
+                  opacity: 1,
                 },
-                "&:active": { transform: "scale(0.96)" },
-                ...focusRing,
-                ...calm,
               }}
             >
-              <Typography
+              {/* Food selection */}
+              <ButtonBase
+                onClick={() => handleSelectItem(item)}
+                aria-label={`افزودن ${item.name}`}
                 sx={{
-                  color: "common.white",
-                  fontSize: 14,
-                  fontWeight: 700,
-                  lineHeight: 1.5,
-                  overflowWrap: "anywhere",
-                  display: "-webkit-box",
-                  WebkitBoxOrient: "vertical",
-                  WebkitLineClamp: 2,
-                  overflow: "hidden",
-                }}
-              >
-                {item.name}
-              </Typography>
-
-              <Box
-                sx={{
+                  flex: 1,
+                  minWidth: 0,
+                  p: 1.25,
                   display: "flex",
-                  alignItems: "center",
+                  flexDirection: "column",
+                  alignItems: "stretch",
                   justifyContent: "space-between",
-                  gap: 0.5,
+                  textAlign: "start",
+                  gap: 0.75,
+                  borderRadius: "13px",
+                  ...focusRing,
+                  ...calm,
                 }}
               >
-                <Typography
-                  component="span"
+                <Box
                   sx={{
-                    fontSize: 12.5,
-                    fontWeight: 600,
-                    color: "rgba(255,255,255,0.7)",
+                    width: "100%",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
                   }}
                 >
-                  {typeof price === "number" ? `${fa(price)} تومان` : ""}
-                </Typography>
+                  <Typography
+                    sx={{
+                      color: "common.white",
+                      fontSize: 14,
+                      fontWeight: 700,
+                      lineHeight: 1.5,
+                      overflowWrap: "anywhere",
+                      display: "-webkit-box",
+                      WebkitBoxOrient: "vertical",
+                      WebkitLineClamp: 2,
+                      overflow: "hidden",
+                    }}
+                  >
+                    {item.name}
+                  </Typography>
 
-                {/* <Box
-                  className="food-add"
+                  {/* Food options */}
+                  <IconButton
+                    className="food-menu-button"
+                    size="small"
+                    aria-label={`گزینه‌های ${item.name}`}
+                    aria-haspopup="true"
+                    onClick={(event) => setMenuAnchor(event.currentTarget)}
+                    sx={{
+                      alignSelf: "flex-start",
+                      width: 29,
+                      height: 29,
+                      flexShrink: 0,
+                      color: "rgba(255,255,255,0.7)",
+                      opacity: 0.65,
+                      transition: "all 150ms ease",
+                      "&:hover": {
+                        color: "common.white",
+                        bgcolor: "rgba(255,255,255,0.15)",
+                      },
+                      ...focusRing,
+                    }}
+                  >
+                    <MoreVertRoundedIcon sx={{ fontSize: 19 }} />
+                  </IconButton>
+                </Box>
+
+                <Box
                   sx={{
-                    width: 26,
-                    height: 26,
-                    flexShrink: 0,
-                    display: "grid",
-                    placeItems: "center",
-                    borderRadius: "9px",
-                    color: tokens.accent,
-                    bgcolor: `${tokens.accent}29`,
-                    transition: "background-color 150ms ease, color 150ms ease",
+                    width: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 0.5,
                   }}
                 >
-                  <AddRoundedIcon sx={{ fontSize: 18 }} />
-                </Box> */}
-              </Box>
-            </ButtonBase>
+                  <Typography
+                    component="span"
+                    sx={{
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                      color: "rgba(255,255,255,0.7)",
+                    }}
+                  >
+                    {typeof price === "number" ? `${fa(price)} تومان` : ""}
+                  </Typography>
+                </Box>
+              </ButtonBase>
+            </Box>
           );
         })}
       </Box>
+
+      {/* Shared food options menu */}
+      <Menu
+        anchorEl={menuAnchor}
+        open={Boolean(menuAnchor)}
+        onClose={closeMenu}
+        anchorOrigin={{
+          vertical: "bottom",
+          horizontal: "left",
+        }}
+        transformOrigin={{
+          vertical: "top",
+          horizontal: "right",
+        }}
+        slotProps={{
+          paper: {
+            sx: {
+              minWidth: 165,
+              mt: 0.5,
+              p: 0.5,
+              borderRadius: "13px",
+              border: `1px solid ${tokens.border}`,
+              boxShadow: "0 8px 28px rgba(20,48,45,0.14)",
+            },
+          },
+        }}
+      >
+        <MenuItem
+          onClick={closeMenu}
+          sx={{
+            minHeight: 40,
+            gap: 1,
+            borderRadius: "9px",
+            fontSize: 13,
+            fontWeight: 600,
+            color: tokens.text,
+          }}
+        >
+          <Inventory2OutlinedIcon
+            sx={{ fontSize: 18, color: tokens.textMuted }}
+          />
+          مدیریت موجودی
+        </MenuItem>
+
+        <MenuItem
+          onClick={closeMenu}
+          sx={{
+            minHeight: 40,
+            gap: 1,
+            borderRadius: "9px",
+            fontSize: 13,
+            fontWeight: 600,
+            color: tokens.text,
+          }}
+        >
+          <MoreVertRoundedIcon sx={{ fontSize: 18, color: tokens.textMuted }} />
+          ویرایش محصول
+        </MenuItem>
+      </Menu>
     </Box>
   );
 };
