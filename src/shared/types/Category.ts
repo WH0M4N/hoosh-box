@@ -2,6 +2,7 @@ export interface Food {
   id: number;
   name: string;
   price: number;
+  capacity: number;
 }
 
 export interface Category {

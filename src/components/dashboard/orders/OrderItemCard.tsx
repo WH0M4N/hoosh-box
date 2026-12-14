@@ -4,15 +4,13 @@ import {
   Typography,
   Tooltip,
   IconButton,
-  Collapse,
   TextField,
 } from "@mui/material";
-import { useState } from "react";
 import { tokens, calm, formatPrice, focusRing, fa } from "../../../ui/tokens";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import RemoveRoundedIcon from "@mui/icons-material/RemoveRounded";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
-import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
+// import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
 import type { OrderItem } from "../../../types/orders";
 
 interface OrderItemCardProps {
@@ -28,9 +26,9 @@ const OrderItemCard = ({
   onDescriptionChange,
   onRemoveItem,
 }: OrderItemCardProps) => {
-  const [showDescription, setShowDescription] = useState(
-    Boolean(item.description),
-  );
+  // const [showDescription, setShowDescription] = useState(
+  //   Boolean(item.description),
+  // );
 
   const iconBtn = {
     width: 30,
@@ -83,7 +81,7 @@ const OrderItemCard = ({
         </Box>
 
         <Stack direction="row" sx={{ gap: 0.25 }}>
-          <Tooltip title="توضیحات">
+          {/* <Tooltip title="توضیحات">
             <IconButton
               size="small"
               aria-label="توضیحات"
@@ -97,7 +95,7 @@ const OrderItemCard = ({
             >
               <EditNoteOutlinedIcon sx={{ fontSize: 20 }} />
             </IconButton>
-          </Tooltip>
+          </Tooltip> */}
 
           <Tooltip title="حذف محصول">
             <IconButton
@@ -189,28 +187,26 @@ const OrderItemCard = ({
         </Typography>
       </Stack>
 
-      <Collapse in={showDescription} unmountOnExit>
-        <TextField
-          fullWidth
-          size="small"
-          multiline
-          maxRows={2}
-          value={item.description}
-          placeholder="توضیحات سفارش، مثلاً بدون شکر"
-          onChange={(event) =>
-            onDescriptionChange(item.foodId, event.target.value)
-          }
-          sx={{
-            mt: 1,
-            "& .MuiOutlinedInput-root": {
-              bgcolor: "#F6F9F8",
-              fontSize: 12.5,
-              borderRadius: "10px",
-              py: 0.5,
-            },
-          }}
-        />
-      </Collapse>
+      <TextField
+        fullWidth
+        size="small"
+        multiline
+        maxRows={2}
+        value={item.description}
+        placeholder="توضیحات سفارش، مثلاً بدون شکر"
+        onChange={(event) =>
+          onDescriptionChange(item.foodId, event.target.value)
+        }
+        sx={{
+          mt: 1,
+          "& .MuiOutlinedInput-root": {
+            bgcolor: "#F6F9F8",
+            fontSize: 12.5,
+            borderRadius: "4px",
+            py: 0.5,
+          },
+        }}
+      />
     </Box>
   );
 };
