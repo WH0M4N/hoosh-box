@@ -2,14 +2,14 @@ import { Box, Divider, Stack, Typography } from "@mui/material";
 import { useState } from "react";
 import TableFilters from "./TableFilters";
 import TablesGrid from "./TablesGrid";
-import type { CafeSection, CafeTable } from "../../../types/tables";
+import type { Section, Table } from "../../../types/tables";
 
 interface TableSectionProps {
   selectedTableId: number | null;
   onSelectTable: (tableId: number) => void;
 }
 
-const sections: CafeSection[] = [
+const sections: Section[] = [
   { id: "floor-1", name: "Floor 1", tableCount: 12 },
   { id: "floor-2", name: "Floor 2", tableCount: 8 },
   { id: "floor-3", name: "Floor 3", tableCount: 6 },
@@ -19,7 +19,7 @@ const sections: CafeSection[] = [
 
 const occupiedNumbers = [2, 5, 8, 12, 17, 21];
 
-const tablesBySection: Record<string, CafeTable[]> = {
+const tablesBySection: Record<string, Table[]> = {
   "floor-1": Array.from({ length: 12 }, (_, index) => ({
     id: 101 + index,
     number: index + 1,

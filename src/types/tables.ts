@@ -1,13 +1,13 @@
 export type TableStatus = "available" | "occupied";
 
-export interface CafeTable {
+export interface Table {
   id: number;
   number: number;
   capacity: number;
   status: TableStatus;
 }
 
-export interface CafeSection {
+export interface Section {
   id: string;
   name: string;
   tableCount: number;

@@ -1,9 +1,9 @@
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
-import type { CafeTable } from "../../../types/tables";
+import type { Table } from "../../../types/tables";
 import { calm, fa, focusRing, thinScroll, tokens } from "../../../ui/tokens";
 
 interface Props {
-  tables: CafeTable[];
+  tables: Table[];
   selectedTableId: number | null;
   onTableSelect: (tableId: number) => void;
 }

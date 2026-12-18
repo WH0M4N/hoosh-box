@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Box, Stack, Typography } from "@mui/material";
 import TableFilters from "../../../components/dashboard/tables/TableFilters";
 import TablesGrid from "../../../components/dashboard/tables/TablesGrid";
-import type { CafeSection, CafeTable } from "../../../types/tables";
+import type { Section, Table } from "../../../types/tables";
 import { fa, tokens } from "../../../ui/tokens";
 
 interface Props {
@@ -10,7 +10,7 @@ interface Props {
   onSelectTable: (tableId: number) => void;
 }
 
-const sections: CafeSection[] = [
+const sections: Section[] = [
   { id: "floor-1", name: "طبقه 1", tableCount: 12 },
   { id: "floor-2", name: "طبقه 2", tableCount: 8 },
   { id: "floor-3", name: "طبقه 3", tableCount: 6 },
@@ -24,7 +24,7 @@ const createTables = (
   sectionIndex: number,
   count: number,
   capacity: number,
-): CafeTable[] =>
+): Table[] =>
   Array.from({ length: count }, (_, index) => ({
     id: (sectionIndex + 1) * 100 + index + 1,
     number: index + 1,
@@ -32,7 +32,7 @@ const createTables = (
     status: occupiedNumbers.includes(index + 1) ? "occupied" : "available",
   }));
 
-const tablesBySection: Record<string, CafeTable[]> = {
+const tablesBySection: Record<string, Table[]> = {
   "floor-1": createTables(1, 12, 4),
   "floor-2": createTables(2, 8, 4),
   "floor-3": createTables(3, 6, 4),

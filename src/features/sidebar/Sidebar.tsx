@@ -9,9 +9,11 @@ import { tokens } from "../../ui/tokens";
 
 interface Props {
   onAddFood: (food: Food) => void;
+  onOpenSettlement: () => void;
+  onOpenSplit: () => void;
 }
 
-const Sidebar = ({ onAddFood }: Props) => {
+const Sidebar = ({ onAddFood, onOpenSettlement, onOpenSplit }: Props) => {
   const [selectedCategoryId, setSelectedCategoryId] = useState<
     Category["id"] | null
   >(categories[0]?.id ?? null);
@@ -44,7 +46,6 @@ const Sidebar = ({ onAddFood }: Props) => {
         boxShadow: "0 12px 32px rgba(8,30,28,0.32)",
       }}
     >
-      {/* Menu first, payment actions pinned at the bottom (easy to reach, hard to hit by accident) */}
       <Categories
         selectedCategoryId={selectedCategoryId}
         handleSelectCategory={handleSelectCategory}
@@ -52,7 +53,10 @@ const Sidebar = ({ onAddFood }: Props) => {
 
       <Foods foods={selectedFoods} handleSelectedFood={onAddFood} />
 
-      <ButtonGroup />
+      <ButtonGroup
+        onOpenSettlement={onOpenSettlement}
+        onOpenSplit={onOpenSplit}
+      />
     </Box>
   );
 };

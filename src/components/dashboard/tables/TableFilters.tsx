@@ -1,13 +1,13 @@
 import { Box, ButtonBase, Typography } from "@mui/material";
-import type { CafeSection } from "../../../types/tables";
+import type { Section } from "../../../types/tables";
 import { calm, fa, focusRing, thinScroll, tokens } from "../../../ui/tokens";
- 
+
 interface Props {
-  sections: CafeSection[];
+  sections: Section[];
   selectedSectionId: string;
   onSectionChange: (sectionId: string) => void;
 }
- 
+
 const TableFilters = ({
   sections,
   selectedSectionId,
@@ -30,7 +30,7 @@ const TableFilters = ({
     >
       {sections.map((section) => {
         const isSelected = selectedSectionId === section.id;
- 
+
         return (
           <ButtonBase
             key={section.id}
@@ -53,7 +53,9 @@ const TableFilters = ({
               color: isSelected ? "common.white" : tokens.text,
               bgcolor: isSelected ? tokens.brand : "#F3F7F6",
               transition: "background-color 150ms ease",
-              "&:hover": { bgcolor: isSelected ? tokens.brand : tokens.brandSoft },
+              "&:hover": {
+                bgcolor: isSelected ? tokens.brand : tokens.brandSoft,
+              },
               // saffron edge marks the active floor
               "&::before": {
                 content: '""',
@@ -78,7 +80,7 @@ const TableFilters = ({
             >
               {section.name}
             </Typography>
- 
+
             <Typography
               sx={{
                 fontSize: 12.5,
@@ -94,6 +96,5 @@ const TableFilters = ({
     </Box>
   );
 };
- 
+
 export default TableFilters;
- 

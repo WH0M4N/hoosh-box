@@ -2,9 +2,12 @@ import { useState } from "react";
 import { Outlet } from "react-router";
 import { Box } from "@mui/material";
 import Sidebar from "../features/sidebar/Sidebar";
+import SettlementDialog from "../features/settlement/SettlementDialog";
 import type { Food } from "../shared/types/Category";
 import type { OrderDiscount, OrderItem } from "../types/orders";
 import type { DashboardOutletContext } from "../types/dashboard";
+
+type SettlementMode = "settle" | "split";
 
 const defaultDiscount: OrderDiscount = {
   type: "amount",
@@ -20,7 +23,25 @@ const DashboardLayout = () => {
     Record<number, OrderDiscount>
   >({});
 
-  // ---------------------------- handlers
+  const [settlementOpen, setSettlementOpen] = useState(false);
+  const [settlementMode, setSettlementMode] =
+    useState<SettlementMode>("settle");
+
+  const selectedItems =
+    selectedTableId !== null ? (ordersByTable[selectedTableId] ?? []) : [];
+
+  const selectedDiscount =
+    selectedTableId !== null
+      ? (discountsByTable[selectedTableId] ?? defaultDiscount)
+      : defaultDiscount;
+
+  const openSettlement = (mode: SettlementMode) => {
+    if (selectedTableId === null || selectedItems.length === 0) return;
+
+    setSettlementMode(mode);
+    setSettlementOpen(true);
+  };
+
   const handleAddFood = (food: Food) => {
     if (selectedTableId === null) return;
 
@@ -51,6 +72,7 @@ const DashboardLayout = () => {
       };
     });
   };
+
   const handleQuantityChange = (foodId: number, quantity: number) => {
     if (selectedTableId === null || quantity < 1) return;
 
@@ -61,6 +83,7 @@ const DashboardLayout = () => {
       ),
     }));
   };
+
   const handleDescriptionChange = (foodId: number, description: string) => {
     if (selectedTableId === null) return;
 
@@ -71,6 +94,7 @@ const DashboardLayout = () => {
       ),
     }));
   };
+
   const handleRemoveItem = (foodId: number) => {
     if (selectedTableId === null) return;
 
@@ -81,6 +105,7 @@ const DashboardLayout = () => {
       ),
     }));
   };
+
   const handleDiscountChange = (discount: OrderDiscount) => {
     if (selectedTableId === null) return;
 
@@ -93,15 +118,8 @@ const DashboardLayout = () => {
   const outletContext: DashboardOutletContext = {
     selectedTableId,
     onSelectTable: setSelectedTableId,
-
-    items:
-      selectedTableId !== null ? (ordersByTable[selectedTableId] ?? []) : [],
-
-    discount:
-      selectedTableId !== null
-        ? (discountsByTable[selectedTableId] ?? defaultDiscount)
-        : defaultDiscount,
-
+    items: selectedItems,
+    discount: selectedDiscount,
     onQuantityChange: handleQuantityChange,
     onDescriptionChange: handleDescriptionChange,
     onRemoveItem: handleRemoveItem,
@@ -109,44 +127,60 @@ const DashboardLayout = () => {
   };
 
   return (
-    <Box
-      className="app-layout"
-      sx={{
-        direction: "rtl",
-        width: "100%",
-        height: "100dvh",
-        display: "grid",
-        gridTemplateColumns: "480px minmax(0, 1fr)",
-        overflow: "hidden",
-        bgcolor: "grey.300",
-      }}
-    >
-      <Sidebar onAddFood={handleAddFood} />
-
+    <>
       <Box
-        className="main-layout"
+        className="app-layout"
         sx={{
-          minWidth: 0,
-          minHeight: 0,
+          direction: "rtl",
+          width: "100%",
+          height: "100dvh",
+          display: "grid",
+          gridTemplateColumns: "480px minmax(0, 1fr)",
           overflow: "hidden",
+          bgcolor: "grey.300",
         }}
       >
+        <Sidebar
+          onAddFood={handleAddFood}
+          onOpenSettlement={() => openSettlement("settle")}
+          onOpenSplit={() => openSettlement("split")}
+        />
+
         <Box
-          component="main"
-          className="page-content"
+          className="main-layout"
           sx={{
-            width: "100%",
-            height: "100%",
             minWidth: 0,
             minHeight: 0,
-            p: 1,
             overflow: "hidden",
           }}
         >
-          <Outlet context={outletContext} />
+          <Box
+            component="main"
+            className="page-content"
+            sx={{
+              width: "100%",
+              height: "100%",
+              minWidth: 0,
+              minHeight: 0,
+              p: 1,
+              overflow: "hidden",
+            }}
+          >
+            <Outlet context={outletContext} />
+          </Box>
         </Box>
       </Box>
-    </Box>
+
+      <SettlementDialog
+        open={settlementOpen}
+        mode={settlementMode}
+        tableId={selectedTableId}
+        items={selectedItems}
+        orderDiscount={selectedDiscount}
+        onOrderDiscountChange={handleDiscountChange}
+        onClose={() => setSettlementOpen(false)}
+      />
+    </>
   );
 };
 
