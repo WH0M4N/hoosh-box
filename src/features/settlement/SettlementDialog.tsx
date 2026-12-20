@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import {
   alpha,
   Box,
@@ -12,6 +13,7 @@ import {
   DialogTitle,
   Divider,
   IconButton,
+  InputAdornment,
   LinearProgress,
   MenuItem,
   TextField,
@@ -19,6 +21,8 @@ import {
   ToggleButtonGroup,
   Typography,
 } from "@mui/material";
+import { darken, keyframes } from "@mui/material/styles";
+
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import RemoveRoundedIcon from "@mui/icons-material/RemoveRounded";
@@ -29,6 +33,7 @@ import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
+
 import type { OrderDiscount, OrderItem } from "../../types/orders";
 import { tokens } from "../../ui/tokens";
 
@@ -57,14 +62,23 @@ interface Props {
   tableId: number | null;
   items: OrderItem[];
   orderDiscount: OrderDiscount;
+  /**
+   * Tax is read-only here. Pass the venue's rate (percent) from settings;
+   * defaults to 0 so nothing is added when it isn't configured.
+   */
+  taxRate?: number;
   onOrderDiscountChange?: (discount: OrderDiscount) => void;
   onClose: () => void;
 }
 
-const formatPrice = (value: number) =>
-  `${Math.round(value).toLocaleString("fa-IR")} تومان`;
+/* ------------------------------------------------------------------ */
+/* Helpers                                                             */
+/* ------------------------------------------------------------------ */
 
-const formatNumber = (value: number) => value.toLocaleString("fa-IR");
+const formatNumber = (value: number) =>
+  Math.round(value).toLocaleString("fa-IR");
+
+const formatPrice = (value: number) => `${formatNumber(value)} تومان`;
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
@@ -79,6 +93,26 @@ const methodLabel: Record<PaymentMethod, string> = {
   cash: "نقدی",
 };
 
+// Surface colours used only inside this dialog (nothing else in the app changes).
+// A soft sage canvas fading to a warm off-white, with ink-tinted lines and
+// shadows instead of flat grey borders.
+const CANVAS_BASE = "#EEF2EC";
+const CANVAS_GRADIENT =
+  "linear-gradient(180deg, #E1EEE7 0%, #EEF2EC 42%, #F5F2EA 100%)";
+const LINE = alpha(tokens.ink, 0.1);
+const LIFT = `0 1px 2px ${alpha(tokens.ink, 0.06)}, 0 12px 26px -16px ${alpha(tokens.ink, 0.3)}`;
+
+// Each bill keeps the same colour for its whole life (derived from its id),
+// so the chips, the split bars and the cards always match.
+const BILL_COLORS = [
+  "#2F7D6D",
+  "#C2703D",
+  "#5B6FD6",
+  "#B24A7A",
+  "#8A7A2B",
+  "#3E8FB0",
+];
+
 const createBill = (
   id: number,
   allocations: Record<number, number> = {},
@@ -90,23 +124,90 @@ const createBill = (
   payments: [],
 });
 
+/* Motion that answers an action (never decorative loops) */
+const popIn = keyframes`
+  from { transform: scale(1.45); }
+  to { transform: scale(1); }
+`;
+
+const cardEnter = keyframes`
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+`;
+
+const flashRing = keyframes`
+  from { opacity: 1; }
+  to { opacity: 0; }
+`;
+
+const checkPop = keyframes`
+  0% { transform: scale(0); }
+  60% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+`;
+
+const pressSx = {
+  transition: "transform .12s ease, background-color .15s ease",
+  "&:active:not(.Mui-disabled)": { transform: "scale(0.97)" },
+};
+
+/** Tweens a number towards its target so totals count instead of jumping. */
+const useAnimatedNumber = (target: number, duration = 350) => {
+  const [value, setValue] = useState(target);
+  const fromRef = useRef(target);
+
+  useEffect(() => {
+    const from = fromRef.current;
+    if (from === target) return;
+
+    const reduceMotion = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (reduceMotion) {
+      fromRef.current = target;
+      setValue(target);
+      return;
+    }
+
+    let frame = 0;
+    const start = performance.now();
+
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = from + (target - from) * eased;
+
+      fromRef.current = current;
+      setValue(current);
+
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+
+    frame = requestAnimationFrame(tick);
+
+    return () => cancelAnimationFrame(frame);
+  }, [target, duration]);
+
+  return value;
+};
+
+const AnimatedPrice = ({ value }: { value: number }) => (
+  <>{formatPrice(useAnimatedNumber(value))}</>
+);
+
 /* ------------------------------------------------------------------ */
-/* Small presentational helpers                                        */
+/* Small presentational pieces                                         */
 /* ------------------------------------------------------------------ */
 
-const Panel = ({
-  children,
-  sx,
-}: {
-  children: React.ReactNode;
-  sx?: object;
-}) => (
+const Panel = ({ children, sx }: { children: ReactNode; sx?: object }) => (
   <Box
     sx={{
       p: 2,
       bgcolor: "background.paper",
-      border: `1px solid ${tokens.border}`,
+      border: `1px solid ${LINE}`,
       borderRadius: "18px",
+      boxShadow: LIFT,
       ...sx,
     }}
   >
@@ -121,7 +222,7 @@ const SectionTitle = ({
 }: {
   title: string;
   hint?: string;
-  action?: React.ReactNode;
+  action?: ReactNode;
 }) => (
   <Box
     sx={{
@@ -129,7 +230,7 @@ const SectionTitle = ({
       alignItems: "center",
       justifyContent: "space-between",
       gap: 1,
-      mb: 1.5,
+      mb: 1.25,
     }}
   >
     <Box sx={{ minWidth: 0 }}>
@@ -148,33 +249,90 @@ const Row = ({
   label,
   value,
   valueColor,
-  muted = true,
+  dim,
 }: {
   label: string;
   value: string;
   valueColor?: string;
-  muted?: boolean;
+  dim?: boolean;
 }) => (
   <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1 }}>
-    <Typography
-      sx={{ fontSize: 11, color: muted ? "text.secondary" : "text.primary" }}
-    >
+    <Typography sx={{ fontSize: 11, color: "text.secondary" }}>
       {label}
     </Typography>
-    <Typography sx={{ fontSize: 11, fontWeight: 600, color: valueColor }}>
+    <Typography
+      sx={{
+        fontSize: 11,
+        fontWeight: 600,
+        color: dim ? "text.disabled" : valueColor,
+      }}
+    >
       {value}
     </Typography>
   </Box>
 );
 
+const BillChip = ({
+  label,
+  color,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  color: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) => (
+  <ButtonBase
+    disabled={disabled}
+    onClick={onClick}
+    sx={{
+      px: 1.25,
+      py: 0.5,
+      gap: 0.75,
+      borderRadius: "999px",
+      fontSize: 12,
+      fontWeight: 700,
+      border: `1px solid ${LINE}`,
+      bgcolor: "background.paper",
+      ...pressSx,
+      "&:hover": { borderColor: color, bgcolor: alpha(color, 0.1) },
+      "&.Mui-disabled": { opacity: 0.35 },
+    }}
+  >
+    <Box
+      sx={{
+        width: 8,
+        height: 8,
+        borderRadius: "50%",
+        bgcolor: color,
+        flexShrink: 0,
+      }}
+    />
+    <Box
+      component="span"
+      sx={{
+        maxWidth: 96,
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
+      }}
+    >
+      {label}
+    </Box>
+  </ButtonBase>
+);
+
 const QuantityStepper = ({
   quantity,
+  color,
   disableMinus,
   disablePlus,
   onMinus,
   onPlus,
 }: {
   quantity: number;
+  color: string;
   disableMinus: boolean;
   disablePlus: boolean;
   onMinus: () => void;
@@ -191,19 +349,22 @@ const QuantityStepper = ({
   >
     <IconButton
       size="small"
+      aria-label="کم کردن"
       disabled={disableMinus}
       onClick={onMinus}
-      sx={{ width: 24, height: 24 }}
+      sx={{ width: 24, height: 24, ...pressSx }}
     >
       <RemoveRoundedIcon sx={{ fontSize: 15 }} />
     </IconButton>
 
     <Typography
+      key={quantity}
       sx={{
         fontSize: 12,
         fontWeight: 800,
         minWidth: 22,
         textAlign: "center",
+        animation: `${popIn} .22s ease-out`,
       }}
     >
       {formatNumber(quantity)}
@@ -211,14 +372,16 @@ const QuantityStepper = ({
 
     <IconButton
       size="small"
+      aria-label="اضافه کردن"
       disabled={disablePlus}
       onClick={onPlus}
       sx={{
         width: 24,
         height: 24,
-        bgcolor: disablePlus ? "transparent" : tokens.ink,
+        bgcolor: disablePlus ? "transparent" : color,
         color: "common.white",
-        "&:hover": { bgcolor: tokens.ink },
+        ...pressSx,
+        "&:hover": { bgcolor: color },
         "&.Mui-disabled": { bgcolor: "transparent" },
       }}
     >
@@ -237,6 +400,7 @@ const SettlementDialog = ({
   tableId,
   items,
   orderDiscount,
+  taxRate = 0,
   onOrderDiscountChange,
   onClose,
 }: Props) => {
@@ -244,34 +408,37 @@ const SettlementDialog = ({
   const [globalDiscount, setGlobalDiscount] =
     useState<OrderDiscount>(orderDiscount);
 
-  const [taxRate, setTaxRate] = useState(0);
   const [orderOpen, setOrderOpen] = useState(false);
+  const [flash, setFlash] = useState<{ billId: number; key: number } | null>(
+    null,
+  );
 
   const [paymentBillId, setPaymentBillId] = useState<number | null>(null);
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
 
   // Initialize the dialog whenever a new settlement is opened.
+  // Every item starts unassigned and there are always two empty bills.
   useEffect(() => {
     if (!open) return;
 
-    const allItems = Object.fromEntries(
-      items.map((item) => [item.foodId, item.quantity]),
-    );
-
-    setBills(
-      mode === "split"
-        ? [createBill(1), createBill(2)]
-        : [createBill(1, allItems)],
-    );
-
+    setBills([createBill(1), createBill(2)]);
     setGlobalDiscount({ ...orderDiscount });
-    setTaxRate(0);
     setOrderOpen(false);
+    setFlash(null);
     setPaymentBillId(null);
     setPaymentAmount("");
     setPaymentMethod("card");
   }, [open, mode, tableId]);
+
+  // Clear the highlight after it has played.
+  useEffect(() => {
+    if (!flash) return;
+
+    const timer = window.setTimeout(() => setFlash(null), 900);
+
+    return () => window.clearTimeout(timer);
+  }, [flash]);
 
   const orderSubtotal = useMemo(
     () => items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
@@ -287,6 +454,9 @@ const SettlementDialog = ({
   };
 
   const globalDiscountAmount = calculateDiscount(orderSubtotal, globalDiscount);
+
+  const getBillColor = (bill: Bill) =>
+    BILL_COLORS[(bill.id - 1) % BILL_COLORS.length];
 
   const getBillSubtotal = (bill: Bill) =>
     items.reduce(
@@ -322,8 +492,10 @@ const SettlementDialog = ({
   const getBillTax = (bill: Bill) =>
     Math.round(getBillTaxableAmount(bill) * (taxRate / 100));
 
+  // Rounded to whole tomans: payments are whole numbers, so a fractional
+  // total could never be paid off to exactly zero.
   const getBillTotal = (bill: Bill) =>
-    getBillTaxableAmount(bill) + getBillTax(bill);
+    Math.round(getBillTaxableAmount(bill)) + getBillTax(bill);
 
   const getPaidAmount = (bill: Bill) =>
     bill.payments.reduce((sum, payment) => sum + payment.amount, 0);
@@ -383,6 +555,32 @@ const SettlementDialog = ({
         [foodId]: Math.max(0, (current.allocations[foodId] ?? 0) + direction),
       },
     }));
+
+    setFlash({ billId, key: Date.now() });
+  };
+
+  // Shortcut: give every remaining item to one bill.
+  const assignAllRemaining = (billId: number) => {
+    const bill = bills.find((entry) => entry.id === billId);
+
+    if (!bill || bill.payments.length > 0) return;
+
+    updateBill(billId, (current) => {
+      const allocations = { ...current.allocations };
+
+      items.forEach((item) => {
+        const remaining = getUnassignedQuantity(item.foodId);
+
+        if (remaining > 0) {
+          allocations[item.foodId] =
+            (allocations[item.foodId] ?? 0) + remaining;
+        }
+      });
+
+      return { ...current, allocations };
+    });
+
+    setFlash({ billId, key: Date.now() });
   };
 
   const addBill = () => {
@@ -462,32 +660,69 @@ const SettlementDialog = ({
     setPaymentAmount("");
   };
 
-  const totalAmount = bills.reduce((sum, bill) => sum + getBillTotal(bill), 0);
+  /* ---- Whole-order totals (assigned bills + what is still unassigned) ---- */
+
+  const billsTotal = bills.reduce((sum, bill) => sum + getBillTotal(bill), 0);
+
+  const unassignedQuantityTotal = items.reduce(
+    (sum, item) => sum + getUnassignedQuantity(item.foodId),
+    0,
+  );
+
+  const unassignedSubtotal = items.reduce(
+    (sum, item) => sum + item.unitPrice * getUnassignedQuantity(item.foodId),
+    0,
+  );
+
+  const unassignedTaxable = Math.max(
+    0,
+    unassignedSubtotal -
+      (orderSubtotal
+        ? globalDiscountAmount * (unassignedSubtotal / orderSubtotal)
+        : 0),
+  );
+
+  // Unassigned items carry the global discount and tax, but no personal discount.
+  const unassignedTotal =
+    Math.round(unassignedTaxable) +
+    Math.round(unassignedTaxable * (taxRate / 100));
+
+  const grandTotal = billsTotal + unassignedTotal;
 
   const totalPaid = bills.reduce((sum, bill) => sum + getPaidAmount(bill), 0);
 
-  const totalRemaining = Math.max(0, totalAmount - totalPaid);
+  const totalRemaining = Math.max(0, grandTotal - totalPaid);
 
-  const hasUnassignedItems = items.some(
-    (item) => getUnassignedQuantity(item.foodId) > 0,
-  );
+  const paidPercent = grandTotal > 0 ? (totalPaid / grandTotal) * 100 : 0;
 
+  const hasUnassignedItems = unassignedQuantityTotal > 0;
   const allItemsAssigned = !hasUnassignedItems;
-
   const allBillsPaid = bills.every((bill) => getRemaining(bill) === 0);
-
   const hasPayments = bills.some((bill) => bill.payments.length > 0);
+  const canComplete = allItemsAssigned && allBillsPaid && billsTotal > 0;
 
-  const canComplete = allItemsAssigned && allBillsPaid && totalAmount > 0;
-
-  const paidPercent = totalAmount > 0 ? (totalPaid / totalAmount) * 100 : 0;
-
-  const unassignedItems = items.filter(
-    (item) => getUnassignedQuantity(item.foodId) > 0,
-  );
+  const statusLine = hasUnassignedItems
+    ? `${formatNumber(unassignedQuantityTotal)} عدد هنوز به فاکتوری داده نشده`
+    : !allBillsPaid
+      ? "پرداخت فاکتورها کامل نیست"
+      : billsTotal > 0
+        ? "همه چیز تسویه شده است"
+        : "";
 
   const getBillName = (bill: Bill, index: number) =>
     bill.name.trim() || `فاکتور ${formatNumber(index + 1)}`;
+
+  // Keep the dialog open on accidental clicks once money has been recorded.
+  const handleDialogClose = (_: unknown, reason?: string) => {
+    if (
+      hasPayments &&
+      (reason === "backdropClick" || reason === "escapeKeyDown")
+    ) {
+      return;
+    }
+
+    onClose();
+  };
 
   const statusMeta: Record<
     BillStatus,
@@ -515,8 +750,10 @@ const SettlementDialog = ({
       borderRadius: "12px",
       fontSize: 13,
       bgcolor: alpha(tokens.ink, 0.03),
+      transition: "background-color .15s ease",
       "& fieldset": { borderColor: "transparent" },
-      "&:hover fieldset": { borderColor: tokens.border },
+      "&:hover fieldset": { borderColor: LINE },
+      "&.Mui-focused": { bgcolor: "background.paper" },
       "&.Mui-focused fieldset": { borderColor: tokens.ink, borderWidth: 1 },
     },
     "& .MuiInputBase-input": {
@@ -524,11 +761,13 @@ const SettlementDialog = ({
     },
   };
 
+  const BILL_ITEMS_HEIGHT = 148;
+
   return (
     <>
       <Dialog
         open={open}
-        onClose={onClose}
+        onClose={handleDialogClose}
         fullWidth
         maxWidth="lg"
         slotProps={{
@@ -536,11 +775,18 @@ const SettlementDialog = ({
             sx: {
               direction: "rtl",
               borderRadius: { xs: 0, md: "26px" },
-              bgcolor: tokens.canvas,
-              backgroundImage: "none",
+              bgcolor: CANVAS_BASE,
+              backgroundImage: CANVAS_GRADIENT,
               height: { xs: "100%", md: "min(860px, 94dvh)" },
               maxHeight: "94dvh",
               overflow: "hidden",
+              fontVariantNumeric: "tabular-nums",
+              "@media (prefers-reduced-motion: reduce)": {
+                "& *": {
+                  animation: "none !important",
+                  transition: "none !important",
+                },
+              },
             },
           },
         }}
@@ -582,9 +828,7 @@ const SettlementDialog = ({
                   تسویه حساب میز {tableId != null ? formatNumber(tableId) : "—"}
                 </Typography>
                 <Typography sx={{ fontSize: 12, color: "text.secondary" }}>
-                  {mode === "split"
-                    ? "محصولات را بین فاکتورها تقسیم و جداگانه پرداخت کنید"
-                    : "مرور فاکتور و ثبت پرداخت"}
+                  محصولات را بین فاکتورها تقسیم و جداگانه پرداخت کنید
                 </Typography>
               </Box>
             </Box>
@@ -592,13 +836,14 @@ const SettlementDialog = ({
             <IconButton
               onClick={onClose}
               size="small"
-              sx={{ bgcolor: alpha(tokens.ink, 0.06) }}
+              aria-label="بستن"
+              sx={{ bgcolor: alpha(tokens.ink, 0.06), ...pressSx }}
             >
               <CloseRoundedIcon />
             </IconButton>
           </Box>
 
-          {/* Overall payment progress */}
+          {/* Whole-order payment progress */}
           <Box sx={{ mt: 2 }}>
             <Box
               sx={{
@@ -608,11 +853,10 @@ const SettlementDialog = ({
               }}
             >
               <Typography sx={{ fontSize: 11, color: "text.secondary" }}>
-                {formatPrice(totalPaid)} از {formatPrice(totalAmount)} پرداخت
-                شده
+                {formatPrice(totalPaid)} از {formatPrice(grandTotal)} پرداخت شده
               </Typography>
               <Typography sx={{ fontSize: 11, fontWeight: 800 }}>
-                {formatNumber(Math.round(paidPercent))}٪
+                {formatNumber(paidPercent)}٪
               </Typography>
             </Box>
 
@@ -626,6 +870,7 @@ const SettlementDialog = ({
                 "& .MuiLinearProgress-bar": {
                   borderRadius: 999,
                   bgcolor: tokens.free,
+                  transition: "transform .5s cubic-bezier(.2,.8,.2,1)",
                 },
               }}
             />
@@ -639,6 +884,7 @@ const SettlementDialog = ({
             pt: 1,
             pb: 2,
             overflowY: "auto",
+            scrollbarGutter: "stable",
           }}
         >
           <Box
@@ -646,7 +892,7 @@ const SettlementDialog = ({
               display: "grid",
               gridTemplateColumns: {
                 xs: "1fr",
-                md: "minmax(0, 1fr) 300px",
+                md: "minmax(0, 1fr) 290px",
               },
               gap: 2,
               alignItems: "start",
@@ -661,134 +907,200 @@ const SettlementDialog = ({
                 gap: 2,
               }}
             >
-              {/* Unassigned items: the primary action in split mode */}
+              {/* Assignment tray.
+                  Rows never disappear: fully assigned items just dim, so
+                  nothing below this panel changes position. */}
               <Panel
                 sx={{
                   borderColor: hasUnassignedItems
-                    ? alpha(tokens.accent, 0.7)
-                    : tokens.border,
-                  bgcolor: hasUnassignedItems
-                    ? "background.paper"
-                    : alpha(tokens.free, 0.06),
+                    ? alpha(tokens.accent, 0.8)
+                    : alpha(tokens.free, 0.6),
+                  backgroundImage: `linear-gradient(${alpha(
+                    hasUnassignedItems ? tokens.accent : tokens.free,
+                    hasUnassignedItems ? 0.1 : 0.08,
+                  )}, ${alpha(
+                    hasUnassignedItems ? tokens.accent : tokens.free,
+                    hasUnassignedItems ? 0.1 : 0.08,
+                  )})`,
+                  transition: "border-color .3s ease",
                 }}
               >
                 <SectionTitle
-                  title="محصولات تخصیص‌نیافته"
-                  hint={
-                    hasUnassignedItems
-                      ? "روی نام فاکتور بزنید تا یک عدد از محصول به آن اضافه شود."
-                      : undefined
-                  }
+                  title="محصولات سفارش"
+                  hint="برای هر محصول، فاکتور مورد نظر را انتخاب کنید."
                   action={
-                    hasUnassignedItems ? (
-                      <Chip
-                        size="small"
-                        label={`${formatNumber(unassignedItems.length)} مورد`}
-                        sx={{ height: 24, fontSize: 11, fontWeight: 700 }}
-                      />
-                    ) : undefined
+                    <Chip
+                      size="small"
+                      icon={
+                        allItemsAssigned ? (
+                          <CheckCircleRoundedIcon />
+                        ) : undefined
+                      }
+                      color={allItemsAssigned ? "success" : "default"}
+                      label={
+                        allItemsAssigned
+                          ? "همه تخصیص یافت"
+                          : `${formatNumber(unassignedQuantityTotal)} عدد مانده`
+                      }
+                      sx={{
+                        height: 26,
+                        minWidth: 112,
+                        fontSize: 11,
+                        fontWeight: 700,
+                        transition: "background-color .3s ease",
+                      }}
+                    />
                   }
                 />
 
-                {hasUnassignedItems ? (
-                  <Box sx={{ display: "flex", flexDirection: "column" }}>
-                    {unassignedItems.map((item, itemIndex) => {
-                      const quantity = getUnassignedQuantity(item.foodId);
+                {/* Assign everything at once */}
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 0.75,
+                    pb: 1.25,
+                    borderBottom: `1px solid ${LINE}`,
+                  }}
+                >
+                  <Typography
+                    sx={{ fontSize: 11.5, color: "text.secondary", ml: 0.5 }}
+                  >
+                    همه باقی‌مانده‌ها به:
+                  </Typography>
 
-                      return (
-                        <Box
-                          key={item.foodId}
-                          sx={{
-                            py: 1.25,
-                            borderTop:
-                              itemIndex === 0
-                                ? "none"
-                                : `1px dashed ${tokens.border}`,
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: 1,
-                          }}
-                        >
+                  {bills.map((bill, index) => (
+                    <BillChip
+                      key={bill.id}
+                      label={getBillName(bill, index)}
+                      color={getBillColor(bill)}
+                      disabled={bill.payments.length > 0 || !hasUnassignedItems}
+                      onClick={() => assignAllRemaining(bill.id)}
+                    />
+                  ))}
+                </Box>
+
+                <Box sx={{ maxHeight: 280, overflowY: "auto" }}>
+                  {items.map((item, itemIndex) => {
+                    const remaining = getUnassignedQuantity(item.foodId);
+                    const done = remaining === 0;
+
+                    return (
+                      <Box
+                        key={item.foodId}
+                        sx={{
+                          display: "grid",
+                          gridTemplateColumns: {
+                            xs: "1fr",
+                            sm: "minmax(0, 210px) minmax(0, 1fr)",
+                          },
+                          gap: { xs: 0.75, sm: 1.5 },
+                          alignItems: "center",
+                          py: 1,
+                          borderTop:
+                            itemIndex === 0 ? "none" : `1px dashed ${LINE}`,
+                        }}
+                      >
+                        {/* Name + how the item is split across bills */}
+                        <Box sx={{ minWidth: 0 }}>
                           <Box
                             sx={{
                               display: "flex",
-                              alignItems: "center",
                               justifyContent: "space-between",
                               gap: 1,
+                              mb: 0.5,
                             }}
                           >
-                            <Typography sx={{ fontSize: 13, fontWeight: 700 }}>
+                            <Typography
+                              noWrap
+                              sx={{
+                                fontSize: 12.5,
+                                fontWeight: 700,
+                                opacity: done ? 0.55 : 1,
+                              }}
+                            >
                               {item.name}
                             </Typography>
 
                             <Typography
-                              sx={{ fontSize: 11, color: "text.secondary" }}
+                              sx={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                flexShrink: 0,
+                                color: done ? "success.main" : "text.secondary",
+                              }}
                             >
-                              {formatNumber(quantity)} عدد باقی‌مانده ·{" "}
-                              {formatPrice(item.unitPrice)}
+                              {formatNumber(item.quantity - remaining)} از{" "}
+                              {formatNumber(item.quantity)}
                             </Typography>
                           </Box>
 
                           <Box
                             sx={{
                               display: "flex",
-                              flexWrap: "wrap",
-                              gap: 0.75,
+                              gap: "2px",
+                              height: 6,
+                              borderRadius: 999,
+                              overflow: "hidden",
+                              bgcolor: alpha(tokens.ink, 0.08),
                             }}
                           >
-                            {bills.map((bill, index) => {
-                              const locked = bill.payments.length > 0;
+                            {bills.map((bill) => {
+                              const quantity =
+                                bill.allocations[item.foodId] ?? 0;
+
+                              if (quantity === 0) return null;
 
                               return (
-                                <ButtonBase
+                                <Box
                                   key={bill.id}
-                                  disabled={locked}
-                                  onClick={() =>
-                                    updateAllocation(bill.id, item.foodId, 1)
-                                  }
                                   sx={{
-                                    px: 1.25,
-                                    py: 0.5,
-                                    gap: 0.5,
-                                    borderRadius: "999px",
-                                    fontSize: 12,
-                                    fontWeight: 700,
-                                    border: `1px solid ${tokens.border}`,
-                                    bgcolor: "background.paper",
-                                    transition: "all .15s ease",
-                                    "&:hover": {
-                                      bgcolor: tokens.ink,
-                                      color: "common.white",
-                                      borderColor: tokens.ink,
-                                    },
-                                    "&.Mui-disabled": { opacity: 0.4 },
+                                    flexGrow: quantity,
+                                    flexBasis: 0,
+                                    bgcolor: getBillColor(bill),
+                                    transition: "flex-grow .3s ease",
                                   }}
-                                >
-                                  <AddRoundedIcon sx={{ fontSize: 14 }} />
-                                  {getBillName(bill, index)}
-                                </ButtonBase>
+                                />
                               );
                             })}
+
+                            {remaining > 0 && (
+                              <Box
+                                sx={{
+                                  flexGrow: remaining,
+                                  flexBasis: 0,
+                                  transition: "flex-grow .3s ease",
+                                }}
+                              />
+                            )}
                           </Box>
                         </Box>
-                      );
-                    })}
-                  </Box>
-                ) : (
-                  <Box
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 1,
-                      color: "success.main",
-                    }}
-                  >
-                    <CheckCircleRoundedIcon sx={{ fontSize: 18 }} />
-                    <Typography sx={{ fontSize: 12, fontWeight: 700 }}>
-                      تمام محصولات تخصیص داده شده‌اند.
-                    </Typography>
-                  </Box>
-                )}
+
+                        {/* One tap per bill */}
+                        <Box
+                          sx={{
+                            display: "flex",
+                            flexWrap: "wrap",
+                            gap: 0.75,
+                          }}
+                        >
+                          {bills.map((bill, index) => (
+                            <BillChip
+                              key={bill.id}
+                              label={getBillName(bill, index)}
+                              color={getBillColor(bill)}
+                              disabled={bill.payments.length > 0 || done}
+                              onClick={() =>
+                                updateAllocation(bill.id, item.foodId, 1)
+                              }
+                            />
+                          ))}
+                        </Box>
+                      </Box>
+                    );
+                  })}
+                </Box>
               </Panel>
 
               {/* Bills */}
@@ -808,8 +1120,9 @@ const SettlementDialog = ({
                         fontWeight: 700,
                         minHeight: 34,
                         px: 1.75,
-                        borderColor: tokens.border,
+                        borderColor: LINE,
                         color: "text.primary",
+                        ...pressSx,
                       }}
                     >
                       افزودن فاکتور
@@ -825,10 +1138,11 @@ const SettlementDialog = ({
                       sm: "repeat(2, minmax(0, 1fr))",
                     },
                     gap: 1.5,
-                    alignItems: "start",
+                    alignItems: "stretch",
                   }}
                 >
                   {bills.map((bill, index) => {
+                    const color = getBillColor(bill);
                     const subtotal = getBillSubtotal(bill);
                     const globalShare = getBillGlobalDiscount(bill);
                     const billDiscount = getBillDiscount(bill);
@@ -840,49 +1154,86 @@ const SettlementDialog = ({
                     const status = getStatus(bill);
                     const meta = statusMeta[status];
                     const billPercent = total > 0 ? (paid / total) * 100 : 0;
+                    const paymentSummary = bill.payments
+                      .map(
+                        (payment) =>
+                          `${methodLabel[payment.method]} ${formatNumber(payment.amount)}`,
+                      )
+                      .join(" · ");
 
                     return (
                       <Box
                         key={bill.id}
                         sx={{
-                          bgcolor: "background.paper",
+                          position: "relative",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 1.25,
+                          p: 1.5,
+                          bgcolor:
+                            status === "settled"
+                              ? alpha(tokens.free, 0.06)
+                              : "background.paper",
                           border: `1px solid ${
-                            status === "settled" ? tokens.free : tokens.border
+                            status === "settled" ? tokens.free : LINE
                           }`,
                           borderRadius: "20px",
+                          boxShadow: LIFT,
+                          backgroundImage:
+                            status === "settled"
+                              ? "none"
+                              : `linear-gradient(180deg, ${alpha(color, 0.09)} 0%, transparent 110px)`,
                           minWidth: 0,
                           overflow: "hidden",
-                          transition: "border-color .2s ease",
+                          transition:
+                            "border-color .3s ease, background-color .3s ease",
+                          animation: `${cardEnter} .25s ease-out`,
                         }}
                       >
-                        {/* Bill header */}
+                        {/* Pulse when something lands in this bill */}
+                        {flash?.billId === bill.id && (
+                          <Box
+                            key={flash.key}
+                            aria-hidden
+                            sx={{
+                              position: "absolute",
+                              inset: 0,
+                              borderRadius: "inherit",
+                              pointerEvents: "none",
+                              color,
+                              bgcolor: alpha(color, 0.07),
+                              boxShadow: "inset 0 0 0 2px currentColor",
+                              animation: `${flashRing} .8s ease-out forwards`,
+                            }}
+                          />
+                        )}
+
+                        {/* Header */}
                         <Box
-                          sx={{
-                            p: 1.5,
-                            pb: 1.25,
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 1,
-                          }}
+                          sx={{ display: "flex", alignItems: "center", gap: 1 }}
                         >
                           <Box
                             sx={{
-                              width: 30,
-                              height: 30,
+                              width: 32,
+                              height: 32,
                               flexShrink: 0,
-                              borderRadius: "10px",
+                              borderRadius: "11px",
                               display: "grid",
                               placeItems: "center",
                               fontSize: 13,
                               fontWeight: 900,
-                              bgcolor:
-                                status === "settled"
-                                  ? alpha(tokens.free, 0.18)
-                                  : alpha(tokens.ink, 0.08),
-                              color: tokens.ink,
+                              bgcolor: alpha(color, 0.16),
+                              color,
                             }}
                           >
-                            {locked ? (
+                            {status === "settled" ? (
+                              <CheckCircleRoundedIcon
+                                sx={{
+                                  fontSize: 18,
+                                  animation: `${checkPop} .35s ease-out`,
+                                }}
+                              />
+                            ) : locked ? (
                               <LockOutlinedIcon sx={{ fontSize: 16 }} />
                             ) : (
                               formatNumber(index + 1)
@@ -906,114 +1257,135 @@ const SettlementDialog = ({
 
                           <IconButton
                             size="small"
+                            aria-label="حذف فاکتور"
                             disabled={locked || bills.length <= 1}
                             onClick={() => removeBill(bill.id)}
+                            sx={pressSx}
                           >
                             <DeleteOutlineRoundedIcon fontSize="small" />
                           </IconButton>
                         </Box>
 
-                        <Box sx={{ px: 1.5, pb: 1.5 }}>
-                          <Chip
-                            size="small"
-                            label={meta.label}
-                            sx={{
-                              height: 22,
-                              fontSize: 10.5,
-                              fontWeight: 700,
-                              bgcolor: meta.bg,
-                              color: meta.color,
-                              mb: 1.25,
-                            }}
-                          />
+                        {/* Fixed-height product list: the card never resizes */}
+                        <Box
+                          sx={{
+                            height: BILL_ITEMS_HEIGHT,
+                            overflowY: "auto",
+                            scrollbarGutter: "stable",
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: 1,
+                          }}
+                        >
+                          {items.map((item) => {
+                            const quantity = bill.allocations[item.foodId] ?? 0;
 
-                          {/* Allocated products */}
+                            if (quantity === 0) return null;
+
+                            return (
+                              <Box
+                                key={item.foodId}
+                                sx={{
+                                  display: "grid",
+                                  gridTemplateColumns:
+                                    "minmax(0, 1fr) auto 78px",
+                                  gap: 1,
+                                  alignItems: "center",
+                                  minHeight: 30,
+                                }}
+                              >
+                                <Typography
+                                  noWrap
+                                  sx={{ fontSize: 12, fontWeight: 600 }}
+                                >
+                                  {item.name}
+                                </Typography>
+
+                                <QuantityStepper
+                                  quantity={quantity}
+                                  color={color}
+                                  disableMinus={locked}
+                                  disablePlus={
+                                    locked ||
+                                    getUnassignedQuantity(item.foodId) < 1
+                                  }
+                                  onMinus={() =>
+                                    updateAllocation(bill.id, item.foodId, -1)
+                                  }
+                                  onPlus={() =>
+                                    updateAllocation(bill.id, item.foodId, 1)
+                                  }
+                                />
+
+                                <Typography
+                                  sx={{
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    textAlign: "left",
+                                  }}
+                                >
+                                  {formatNumber(item.unitPrice * quantity)}
+                                </Typography>
+                              </Box>
+                            );
+                          })}
+
+                          {subtotal === 0 && (
+                            <Box
+                              sx={{
+                                flex: 1,
+                                display: "grid",
+                                placeItems: "center",
+                                textAlign: "center",
+                                borderRadius: "14px",
+                                border: `1px dashed ${alpha(color, 0.5)}`,
+                                color: "text.secondary",
+                                fontSize: 11.5,
+                                px: 2,
+                              }}
+                            >
+                              محصولی در این فاکتور نیست.
+                              <br />
+                              از بخش بالا محصول اضافه کنید.
+                            </Box>
+                          )}
+                        </Box>
+
+                        {/* Personal discount, clearly labelled */}
+                        <Box>
                           <Box
                             sx={{
                               display: "flex",
-                              flexDirection: "column",
-                              gap: 1,
+                              justifyContent: "space-between",
+                              mb: 0.5,
                             }}
                           >
-                            {items.map((item) => {
-                              const quantity =
-                                bill.allocations[item.foodId] ?? 0;
-
-                              if (quantity === 0) return null;
-
-                              return (
-                                <Box
-                                  key={item.foodId}
-                                  sx={{
-                                    display: "grid",
-                                    gridTemplateColumns:
-                                      "minmax(0, 1fr) auto auto",
-                                    gap: 1,
-                                    alignItems: "center",
-                                  }}
-                                >
-                                  <Typography
-                                    sx={{
-                                      fontSize: 12,
-                                      fontWeight: 600,
-                                      minWidth: 0,
-                                    }}
-                                  >
-                                    {item.name}
-                                  </Typography>
-
-                                  <QuantityStepper
-                                    quantity={quantity}
-                                    disableMinus={locked}
-                                    disablePlus={
-                                      locked ||
-                                      getUnassignedQuantity(item.foodId) < 1
-                                    }
-                                    onMinus={() =>
-                                      updateAllocation(bill.id, item.foodId, -1)
-                                    }
-                                    onPlus={() =>
-                                      updateAllocation(bill.id, item.foodId, 1)
-                                    }
-                                  />
-
-                                  <Typography
-                                    sx={{
-                                      fontSize: 11,
-                                      fontWeight: 700,
-                                      minWidth: 70,
-                                      textAlign: "left",
-                                    }}
-                                  >
-                                    {formatPrice(item.unitPrice * quantity)}
-                                  </Typography>
-                                </Box>
-                              );
-                            })}
-
-                            {subtotal === 0 && (
-                              <Box
-                                sx={{
-                                  py: 2,
-                                  borderRadius: "12px",
-                                  border: `1px dashed ${tokens.border}`,
-                                  textAlign: "center",
-                                  color: "text.secondary",
-                                  fontSize: 11.5,
-                                }}
-                              >
-                                محصولی تخصیص داده نشده
-                              </Box>
-                            )}
+                            <Typography
+                              sx={{ fontSize: 11.5, fontWeight: 700 }}
+                            >
+                              تخفیف این فاکتور
+                            </Typography>
+                            <Typography
+                              sx={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                color:
+                                  billDiscount > 0
+                                    ? "success.main"
+                                    : "text.disabled",
+                              }}
+                            >
+                              {billDiscount > 0
+                                ? `− ${formatPrice(billDiscount)}`
+                                : "—"}
+                            </Typography>
                           </Box>
 
-                          {/* Bill discount */}
                           <Box
                             sx={{
                               display: "grid",
-                              gridTemplateColumns: "88px minmax(0, 1fr)",
+                              gridTemplateColumns: "92px minmax(0, 1fr)",
                               gap: 0.75,
-                              mt: 1.5,
                             }}
                           >
                             <TextField
@@ -1032,16 +1404,24 @@ const SettlementDialog = ({
                               }
                               sx={compactFieldSx}
                             >
-                              <MenuItem value="amount">مبلغ</MenuItem>
+                              <MenuItem value="amount">مبلغ ثابت</MenuItem>
                               <MenuItem value="percent">درصد</MenuItem>
                             </TextField>
 
                             <TextField
                               size="small"
                               type="number"
-                              value={bill.discount.value}
+                              value={
+                                bill.discount.value === 0
+                                  ? ""
+                                  : bill.discount.value
+                              }
                               disabled={locked}
-                              placeholder="تخفیف شخصی"
+                              placeholder={
+                                bill.discount.type === "percent"
+                                  ? "درصد تخفیف"
+                                  : "مبلغ تخفیف"
+                              }
                               onChange={(event) =>
                                 updateBill(bill.id, (current) => ({
                                   ...current,
@@ -1055,6 +1435,22 @@ const SettlementDialog = ({
                                 }))
                               }
                               slotProps={{
+                                input: {
+                                  endAdornment: (
+                                    <InputAdornment position="end">
+                                      <Typography
+                                        sx={{
+                                          fontSize: 11,
+                                          color: "text.secondary",
+                                        }}
+                                      >
+                                        {bill.discount.type === "percent"
+                                          ? "٪"
+                                          : "تومان"}
+                                      </Typography>
+                                    </InputAdornment>
+                                  ),
+                                },
                                 htmlInput: {
                                   min: 0,
                                   max:
@@ -1066,182 +1462,156 @@ const SettlementDialog = ({
                               sx={compactFieldSx}
                             />
                           </Box>
+                        </Box>
 
-                          {/* Breakdown */}
+                        {/* Breakdown: every row is always present */}
+                        <Box
+                          sx={{
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: 0.5,
+                            pt: 1.25,
+                            borderTop: `1px solid ${LINE}`,
+                          }}
+                        >
+                          <Row
+                            label="جمع محصولات"
+                            value={formatPrice(subtotal)}
+                            dim={subtotal === 0}
+                          />
+                          <Row
+                            label="سهم تخفیف کل سفارش"
+                            value={
+                              globalShare > 0
+                                ? `− ${formatPrice(globalShare)}`
+                                : "—"
+                            }
+                            valueColor="success.main"
+                            dim={globalShare <= 0}
+                          />
+                          {taxRate > 0 && (
+                            <Row
+                              label={`مالیات (${formatNumber(taxRate)}٪)`}
+                              value={formatPrice(billTax)}
+                              dim={billTax === 0}
+                            />
+                          )}
+
                           <Box
                             sx={{
                               display: "flex",
-                              flexDirection: "column",
-                              gap: 0.5,
-                              mt: 1.5,
-                              pt: 1.25,
-                              borderTop: `1px solid ${tokens.border}`,
+                              justifyContent: "space-between",
+                              alignItems: "baseline",
+                              mt: 0.5,
                             }}
                           >
-                            <Row
-                              label="جمع محصولات"
-                              value={formatPrice(subtotal)}
-                            />
+                            <Typography sx={{ fontSize: 12, fontWeight: 800 }}>
+                              مبلغ نهایی
+                            </Typography>
 
-                            {globalShare > 0 && (
-                              <Row
-                                label="سهم تخفیف کل"
-                                value={`− ${formatPrice(globalShare)}`}
-                                valueColor="success.main"
-                              />
-                            )}
-
-                            {billDiscount > 0 && (
-                              <Row
-                                label="تخفیف شخصی"
-                                value={`− ${formatPrice(billDiscount)}`}
-                                valueColor="success.main"
-                              />
-                            )}
-
-                            {billTax > 0 && (
-                              <Row
-                                label="مالیات"
-                                value={formatPrice(billTax)}
-                              />
-                            )}
-
-                            <Box
+                            <Typography
                               sx={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "baseline",
-                                mt: 0.75,
+                                fontSize: 16,
+                                fontWeight: 900,
+                                color: tokens.ink,
                               }}
                             >
-                              <Typography
-                                sx={{ fontSize: 12, fontWeight: 800 }}
-                              >
-                                مبلغ نهایی
-                              </Typography>
-
-                              <Typography
-                                sx={{
-                                  fontSize: 16,
-                                  fontWeight: 900,
-                                  color: tokens.ink,
-                                }}
-                              >
-                                {formatPrice(total)}
-                              </Typography>
-                            </Box>
+                              <AnimatedPrice value={total} />
+                            </Typography>
                           </Box>
+                        </Box>
 
-                          {/* Payments made */}
-                          {paid > 0 && (
-                            <Box sx={{ mt: 1.25 }}>
-                              <LinearProgress
-                                variant="determinate"
-                                value={clamp(billPercent, 0, 100)}
-                                sx={{
-                                  height: 5,
-                                  borderRadius: 999,
-                                  bgcolor: alpha(tokens.ink, 0.08),
-                                  "& .MuiLinearProgress-bar": {
-                                    borderRadius: 999,
-                                    bgcolor: tokens.free,
-                                  },
-                                }}
-                              />
-
-                              <Box
-                                sx={{
-                                  mt: 1,
-                                  display: "flex",
-                                  flexDirection: "column",
-                                  gap: 0.5,
-                                }}
-                              >
-                                {bill.payments.map((payment) => (
-                                  <Box
-                                    key={payment.id}
-                                    sx={{
-                                      display: "flex",
-                                      alignItems: "center",
-                                      justifyContent: "space-between",
-                                      gap: 1,
-                                    }}
-                                  >
-                                    <Box
-                                      sx={{
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: 0.5,
-                                        color: "text.secondary",
-                                      }}
-                                    >
-                                      {payment.method === "card" ? (
-                                        <CreditCardRoundedIcon
-                                          sx={{ fontSize: 14 }}
-                                        />
-                                      ) : (
-                                        <PaymentsOutlinedIcon
-                                          sx={{ fontSize: 14 }}
-                                        />
-                                      )}
-                                      <Typography sx={{ fontSize: 11 }}>
-                                        {methodLabel[payment.method]}
-                                      </Typography>
-                                    </Box>
-
-                                    <Typography
-                                      sx={{
-                                        fontSize: 11,
-                                        fontWeight: 700,
-                                        color: "success.main",
-                                      }}
-                                    >
-                                      {formatPrice(payment.amount)}
-                                    </Typography>
-                                  </Box>
-                                ))}
-
-                                {remaining > 0 && (
-                                  <Row
-                                    label="مانده"
-                                    value={formatPrice(remaining)}
-                                    valueColor="warning.dark"
-                                  />
-                                )}
-                              </Box>
-                            </Box>
-                          )}
-
-                          <Button
-                            fullWidth
-                            variant={paid > 0 ? "outlined" : "contained"}
-                            disabled={remaining === 0 || subtotal === 0}
-                            startIcon={<PaymentsOutlinedIcon />}
-                            onClick={() => openPayment(bill)}
+                        {/* Payment state: fixed size, one line of history */}
+                        <Box>
+                          <Box
                             sx={{
-                              mt: 1.5,
-                              minHeight: 40,
-                              borderRadius: "12px",
-                              fontSize: 12.5,
-                              fontWeight: 800,
-                              boxShadow: "none",
-                              ...(paid > 0
-                                ? {
-                                    borderColor: tokens.border,
-                                    color: "text.primary",
-                                  }
-                                : {
-                                    bgcolor: tokens.ink,
-                                    "&:hover": {
-                                      bgcolor: tokens.ink,
-                                      boxShadow: "none",
-                                    },
-                                  }),
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              mb: 0.75,
                             }}
                           >
-                            {paid > 0 ? "ادامه پرداخت" : "ثبت پرداخت"}
-                          </Button>
+                            <Chip
+                              size="small"
+                              label={meta.label}
+                              sx={{
+                                height: 22,
+                                fontSize: 10.5,
+                                fontWeight: 700,
+                                bgcolor: meta.bg,
+                                color: meta.color,
+                                transition: "background-color .3s ease",
+                              }}
+                            />
+
+                            <Typography sx={{ fontSize: 11, fontWeight: 700 }}>
+                              {formatNumber(paid)} از {formatNumber(total)}
+                            </Typography>
+                          </Box>
+
+                          <LinearProgress
+                            variant="determinate"
+                            value={clamp(billPercent, 0, 100)}
+                            sx={{
+                              height: 5,
+                              borderRadius: 999,
+                              bgcolor: alpha(tokens.ink, 0.08),
+                              "& .MuiLinearProgress-bar": {
+                                borderRadius: 999,
+                                bgcolor:
+                                  status === "settled"
+                                    ? tokens.free
+                                    : "warning.main",
+                                transition:
+                                  "transform .5s cubic-bezier(.2,.8,.2,1)",
+                              },
+                            }}
+                          />
+
+                          <Typography
+                            noWrap
+                            title={paymentSummary}
+                            sx={{
+                              mt: 0.5,
+                              minHeight: 16,
+                              fontSize: 10.5,
+                              color: "text.secondary",
+                            }}
+                          >
+                            {paymentSummary || "\u00A0"}
+                          </Typography>
                         </Box>
+
+                        <Button
+                          fullWidth
+                          variant={paid > 0 ? "outlined" : "contained"}
+                          disabled={remaining === 0 || subtotal === 0}
+                          startIcon={<PaymentsOutlinedIcon />}
+                          onClick={() => openPayment(bill)}
+                          sx={{
+                            mt: "auto",
+                            minHeight: 40,
+                            borderRadius: "12px",
+                            fontSize: 12.5,
+                            fontWeight: 800,
+                            boxShadow: "none",
+                            ...pressSx,
+                            ...(paid > 0
+                              ? {
+                                  borderColor: LINE,
+                                  color: "text.primary",
+                                }
+                              : {
+                                  bgcolor: tokens.ink,
+                                  "&:hover": {
+                                    bgcolor: tokens.ink,
+                                    boxShadow: "none",
+                                  },
+                                }),
+                          }}
+                        >
+                          {paid > 0 ? "ادامه پرداخت" : "ثبت پرداخت"}
+                        </Button>
                       </Box>
                     );
                   })}
@@ -1256,15 +1626,17 @@ const SettlementDialog = ({
                 top: 0,
                 display: "flex",
                 flexDirection: "column",
-                gap: 2,
+                gap: 1.5,
               }}
             >
-              {/* Final summary */}
+              {/* Summary */}
               <Box
                 sx={{
                   p: 2,
                   borderRadius: "20px",
                   bgcolor: tokens.ink,
+                  backgroundImage: `linear-gradient(155deg, ${tokens.ink} 0%, ${darken(tokens.ink, 0.3)} 100%)`,
+                  boxShadow: `0 16px 32px -18px ${alpha(tokens.ink, 0.75)}`,
                   color: "common.white",
                 }}
               >
@@ -1286,7 +1658,7 @@ const SettlementDialog = ({
                     lineHeight: 1.2,
                   }}
                 >
-                  {formatPrice(totalRemaining)}
+                  <AnimatedPrice value={totalRemaining} />
                 </Typography>
 
                 <Divider
@@ -1302,10 +1674,10 @@ const SettlementDialog = ({
                     <Typography
                       sx={{ fontSize: 11.5, color: "rgba(255,255,255,0.65)" }}
                     >
-                      مجموع فاکتورها
+                      کل سفارش
                     </Typography>
                     <Typography sx={{ fontSize: 11.5, fontWeight: 700 }}>
-                      {formatPrice(totalAmount)}
+                      {formatPrice(grandTotal)}
                     </Typography>
                   </Box>
 
@@ -1323,126 +1695,140 @@ const SettlementDialog = ({
                   </Box>
                 </Box>
 
-                {canComplete && (
-                  <Chip
-                    size="small"
-                    color="success"
-                    icon={<CheckCircleRoundedIcon />}
-                    label="تمام فاکتورها تسویه شده‌اند"
-                    sx={{ mt: 1.5, fontWeight: 700 }}
-                  />
-                )}
+                {/* Always one line, so the card height never changes */}
+                <Box
+                  sx={{
+                    mt: 1.5,
+                    minHeight: 20,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 0.75,
+                    color: canComplete
+                      ? tokens.accent
+                      : "rgba(255,255,255,0.65)",
+                    transition: "color .3s ease",
+                  }}
+                >
+                  {canComplete && (
+                    <CheckCircleRoundedIcon
+                      sx={{
+                        fontSize: 16,
+                        animation: `${checkPop} .35s ease-out`,
+                      }}
+                    />
+                  )}
+                  <Typography sx={{ fontSize: 11.5, fontWeight: 700 }}>
+                    {statusLine || "\u00A0"}
+                  </Typography>
+                </Box>
               </Box>
 
-              {/* Discount & tax */}
-              <Panel>
-                <SectionTitle
-                  title="تخفیف و مالیات"
-                  hint={
-                    hasPayments
-                      ? "پس از ثبت پرداخت قابل تغییر نیست."
-                      : undefined
-                  }
-                />
+              {/* Order-wide discount (tax is read-only and not shown as a field) */}
+              <Panel sx={{ p: 1.5 }}>
+                <Box
+                  sx={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "baseline",
+                  }}
+                >
+                  <Typography sx={{ fontSize: 13, fontWeight: 800 }}>
+                    تخفیف کل سفارش
+                  </Typography>
+
+                  <Typography
+                    sx={{
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      color:
+                        globalDiscountAmount > 0
+                          ? "success.main"
+                          : "text.disabled",
+                    }}
+                  >
+                    {globalDiscountAmount > 0
+                      ? `− ${formatPrice(globalDiscountAmount)}`
+                      : "—"}
+                  </Typography>
+                </Box>
+
+                <Typography
+                  sx={{
+                    fontSize: 10.5,
+                    color: "text.secondary",
+                    mb: 1,
+                    mt: 0.25,
+                  }}
+                >
+                  بین همه فاکتورها تقسیم می‌شود؛ پس از اولین پرداخت قفل است.
+                </Typography>
 
                 <Box
-                  sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}
+                  sx={{
+                    display: "grid",
+                    gridTemplateColumns: "92px minmax(0, 1fr)",
+                    gap: 0.75,
+                  }}
                 >
-                  <Box>
-                    <Box
-                      sx={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        mb: 0.75,
-                      }}
-                    >
-                      <Typography sx={{ fontSize: 12, fontWeight: 700 }}>
-                        تخفیف کل سفارش
-                      </Typography>
-
-                      {globalDiscountAmount > 0 && (
-                        <Typography
-                          sx={{
-                            color: "success.main",
-                            fontSize: 12,
-                            fontWeight: 700,
-                          }}
-                        >
-                          − {formatPrice(globalDiscountAmount)}
-                        </Typography>
-                      )}
-                    </Box>
-
-                    <Box
-                      sx={{
-                        display: "grid",
-                        gridTemplateColumns: "100px minmax(0, 1fr)",
-                        gap: 0.75,
-                      }}
-                    >
-                      <TextField
-                        select
-                        size="small"
-                        value={globalDiscount.type}
-                        disabled={hasPayments}
-                        onChange={(event) =>
-                          updateGlobalDiscount({
-                            ...globalDiscount,
-                            type: event.target.value as DiscountType,
-                          })
-                        }
-                        sx={compactFieldSx}
-                      >
-                        <MenuItem value="amount">مبلغ ثابت</MenuItem>
-                        <MenuItem value="percent">درصد</MenuItem>
-                      </TextField>
-
-                      <TextField
-                        size="small"
-                        type="number"
-                        value={globalDiscount.value}
-                        disabled={hasPayments}
-                        placeholder="مقدار تخفیف"
-                        onChange={(event) =>
-                          updateGlobalDiscount({
-                            ...globalDiscount,
-                            value: clamp(
-                              Number(event.target.value),
-                              0,
-                              globalDiscount.type === "percent"
-                                ? 100
-                                : orderSubtotal,
-                            ),
-                          })
-                        }
-                        slotProps={{
-                          htmlInput: {
-                            min: 0,
-                            max:
-                              globalDiscount.type === "percent"
-                                ? 100
-                                : undefined,
-                          },
-                        }}
-                        sx={compactFieldSx}
-                      />
-                    </Box>
-                  </Box>
-
                   <TextField
-                    fullWidth
+                    select
                     size="small"
-                    type="number"
-                    label="نرخ مالیات (٪)"
-                    value={taxRate}
+                    value={globalDiscount.type}
                     disabled={hasPayments}
                     onChange={(event) =>
-                      setTaxRate(clamp(Number(event.target.value), 0, 100))
+                      updateGlobalDiscount({
+                        ...globalDiscount,
+                        type: event.target.value as DiscountType,
+                      })
+                    }
+                    sx={compactFieldSx}
+                  >
+                    <MenuItem value="amount">مبلغ ثابت</MenuItem>
+                    <MenuItem value="percent">درصد</MenuItem>
+                  </TextField>
+
+                  <TextField
+                    size="small"
+                    type="number"
+                    value={
+                      globalDiscount.value === 0 ? "" : globalDiscount.value
+                    }
+                    disabled={hasPayments}
+                    placeholder={
+                      globalDiscount.type === "percent"
+                        ? "درصد تخفیف"
+                        : "مبلغ تخفیف"
+                    }
+                    onChange={(event) =>
+                      updateGlobalDiscount({
+                        ...globalDiscount,
+                        value: clamp(
+                          Number(event.target.value),
+                          0,
+                          globalDiscount.type === "percent"
+                            ? 100
+                            : orderSubtotal,
+                        ),
+                      })
                     }
                     slotProps={{
+                      input: {
+                        endAdornment: (
+                          <InputAdornment position="end">
+                            <Typography
+                              sx={{ fontSize: 11, color: "text.secondary" }}
+                            >
+                              {globalDiscount.type === "percent"
+                                ? "٪"
+                                : "تومان"}
+                            </Typography>
+                          </InputAdornment>
+                        ),
+                      },
                       htmlInput: {
                         min: 0,
-                        max: 100,
+                        max:
+                          globalDiscount.type === "percent" ? 100 : undefined,
                       },
                     }}
                     sx={compactFieldSx}
@@ -1450,39 +1836,54 @@ const SettlementDialog = ({
                 </Box>
               </Panel>
 
-              {/* Original order (collapsible) */}
+              {/* Original order: compact reference, collapsed by default */}
               <Panel sx={{ p: 0, overflow: "hidden" }}>
                 <ButtonBase
                   onClick={() => setOrderOpen((previous) => !previous)}
+                  aria-expanded={orderOpen}
                   sx={{
                     width: "100%",
-                    p: 2,
+                    px: 1.5,
+                    py: 1,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
                     textAlign: "right",
                   }}
                 >
-                  <Box>
-                    <Typography sx={{ fontWeight: 800, fontSize: 14 }}>
-                      سفارش اصلی
-                    </Typography>
-                    <Typography sx={{ fontSize: 11, color: "text.secondary" }}>
-                      {formatNumber(items.length)} محصول ·{" "}
+                  <Typography sx={{ fontWeight: 800, fontSize: 12.5 }}>
+                    سفارش اصلی
+                    <Box
+                      component="span"
+                      sx={{
+                        fontWeight: 500,
+                        color: "text.secondary",
+                        fontSize: 11,
+                        mr: 1,
+                      }}
+                    >
+                      {formatNumber(items.length)} محصول
+                    </Box>
+                  </Typography>
+
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                    <Typography sx={{ fontSize: 11.5, fontWeight: 700 }}>
                       {formatPrice(orderSubtotal)}
                     </Typography>
+                    <ExpandMoreRoundedIcon
+                      sx={{
+                        fontSize: 20,
+                        transition: "transform .2s ease",
+                        transform: orderOpen ? "rotate(180deg)" : "none",
+                      }}
+                    />
                   </Box>
-
-                  <ExpandMoreRoundedIcon
-                    sx={{
-                      transition: "transform .2s ease",
-                      transform: orderOpen ? "rotate(180deg)" : "none",
-                    }}
-                  />
                 </ButtonBase>
 
                 <Collapse in={orderOpen}>
-                  <Box sx={{ px: 2, pb: 2 }}>
+                  <Box
+                    sx={{ px: 1.5, pb: 1, maxHeight: 150, overflowY: "auto" }}
+                  >
                     {items.map((item) => (
                       <Box
                         key={item.foodId}
@@ -1491,30 +1892,31 @@ const SettlementDialog = ({
                           gridTemplateColumns: "minmax(0, 1fr) auto auto",
                           gap: 1,
                           alignItems: "center",
-                          py: 0.75,
-                          borderTop: `1px solid ${tokens.border}`,
+                          py: 0.5,
+                          borderTop: `1px solid ${LINE}`,
                         }}
                       >
                         <Typography
-                          sx={{ fontSize: 12, fontWeight: 600, minWidth: 0 }}
+                          noWrap
+                          sx={{ fontSize: 11, fontWeight: 600 }}
                         >
                           {item.name}
                         </Typography>
 
                         <Typography
-                          sx={{ fontSize: 11.5, color: "text.secondary" }}
+                          sx={{ fontSize: 10.5, color: "text.secondary" }}
                         >
                           × {formatNumber(item.quantity)}
                         </Typography>
 
                         <Typography
                           sx={{
-                            fontSize: 11.5,
+                            fontSize: 10.5,
                             fontWeight: 700,
                             textAlign: "left",
                           }}
                         >
-                          {formatPrice(item.unitPrice * item.quantity)}
+                          {formatNumber(item.unitPrice * item.quantity)}
                         </Typography>
                       </Box>
                     ))}
@@ -1525,7 +1927,7 @@ const SettlementDialog = ({
           </Box>
         </DialogContent>
 
-        <Divider />
+        <Divider sx={{ borderColor: LINE }} />
 
         <DialogActions
           sx={{
@@ -1533,12 +1935,13 @@ const SettlementDialog = ({
             py: 1.5,
             justifyContent: "space-between",
             bgcolor: "background.paper",
+            boxShadow: `0 -10px 24px -18px ${alpha(tokens.ink, 0.35)}`,
           }}
         >
           <Button
             color="inherit"
             onClick={onClose}
-            sx={{ borderRadius: "12px", fontWeight: 700 }}
+            sx={{ borderRadius: "12px", fontWeight: 700, ...pressSx }}
           >
             بستن
           </Button>
@@ -1548,10 +1951,10 @@ const SettlementDialog = ({
               sx={{ textAlign: "left", display: { xs: "none", sm: "block" } }}
             >
               <Typography sx={{ fontSize: 10.5, color: "text.secondary" }}>
-                {hasUnassignedItems ? "محصولات تخصیص‌نیافته دارید" : "مانده کل"}
+                مانده کل
               </Typography>
               <Typography sx={{ fontSize: 14, fontWeight: 900 }}>
-                {formatPrice(totalRemaining)}
+                <AnimatedPrice value={totalRemaining} />
               </Typography>
             </Box>
 
@@ -1566,6 +1969,7 @@ const SettlementDialog = ({
                 fontWeight: 800,
                 boxShadow: "none",
                 bgcolor: tokens.ink,
+                ...pressSx,
                 "&:hover": { bgcolor: tokens.ink, boxShadow: "none" },
               }}
             >
@@ -1587,6 +1991,7 @@ const SettlementDialog = ({
               direction: "rtl",
               borderRadius: "22px",
               backgroundImage: "none",
+              fontVariantNumeric: "tabular-nums",
             },
           },
         }}
@@ -1611,7 +2016,6 @@ const SettlementDialog = ({
               pt: 0.5,
             }}
           >
-            {/* Remaining highlight */}
             <Box
               sx={{
                 p: 1.5,
@@ -1689,7 +2093,7 @@ const SettlementDialog = ({
                 gap: 1,
                 "& .MuiToggleButton-root": {
                   borderRadius: "12px !important",
-                  border: `1px solid ${tokens.border} !important`,
+                  border: `1px solid ${LINE} !important`,
                   py: 1.1,
                   gap: 0.75,
                   fontWeight: 700,
@@ -1735,6 +2139,7 @@ const SettlementDialog = ({
               fontWeight: 800,
               boxShadow: "none",
               bgcolor: tokens.ink,
+              ...pressSx,
               "&:hover": { bgcolor: tokens.ink, boxShadow: "none" },
             }}
           >
