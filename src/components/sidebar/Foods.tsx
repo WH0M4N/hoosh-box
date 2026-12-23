@@ -1,6 +1,5 @@
 import { Box, Typography } from "@mui/material";
 import RestaurantMenuOutlinedIcon from "@mui/icons-material/RestaurantMenuOutlined";
-
 import type { Food } from "../../shared/types/Category";
 import FoodBox from "./FoodBox";
 

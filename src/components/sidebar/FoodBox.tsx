@@ -249,7 +249,10 @@ const FoodBox = <T extends Item>({
                     size="small"
                     aria-label={`گزینه‌های ${item.name}`}
                     aria-haspopup="true"
-                    onClick={(event) => setMenuAnchor(event.currentTarget)}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setMenuAnchor(event.currentTarget);
+                    }}
                     sx={{
                       alignSelf: "flex-start",
                       width: 29,
@@ -297,17 +300,18 @@ const FoodBox = <T extends Item>({
 
       {/* Shared food options menu */}
       <Menu
-        anchorEl={menuAnchor}
-        open={Boolean(menuAnchor)}
-        onClose={closeMenu}
-        anchorOrigin={{
-          vertical: "bottom",
-          horizontal: "left",
-        }}
-        transformOrigin={{
-          vertical: "top",
-          horizontal: "right",
-        }}
+          anchorEl={menuAnchor}
+  open={Boolean(menuAnchor)}
+  onClose={closeMenu}
+  onClick={(event) => event.stopPropagation()}
+  anchorOrigin={{
+    vertical: "bottom",
+    horizontal: "left",
+  }}
+  transformOrigin={{
+    vertical: "top",
+    horizontal: "right",
+  }}
         slotProps={{
           paper: {
             sx: {

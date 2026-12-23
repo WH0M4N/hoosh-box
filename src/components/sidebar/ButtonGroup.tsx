@@ -6,7 +6,7 @@ import SafetyDividerIcon from "@mui/icons-material/SafetyDivider";
 import { calm, focusRing, tokens } from "../../ui/tokens";
 
 interface Props {
-  onOpenSettlement: () => void;
+  onOpenPayment: () => void;
   onOpenSplit: () => void;
 }
 
@@ -27,19 +27,26 @@ const ghost = {
     alignItems: "center",
     "& svg": { fontSize: 24 },
   },
-  "&:hover": { bgcolor: "rgba(255,255,255,0.15)" },
+  "&:hover": {
+    bgcolor: "rgba(255,255,255,0.15)",
+  },
   ...focusRing,
   ...calm,
 } as const;
 
-const ButtonGroup = ({ onOpenSettlement, onOpenSplit }: Props) => (
+const ButtonGroup = ({ onOpenPayment, onOpenSplit }: Props) => (
   <Box sx={{ flexShrink: 0 }}>
     <Stack spacing={1}>
       <Stack direction="row" sx={{ gap: 1 }}>
         <Tooltip title="بستن پنل">
           <IconButton
             aria-label="بستن پنل"
-            sx={{ ...ghost, width: 42, minWidth: 42, p: 0 }}
+            sx={{
+              ...ghost,
+              width: 42,
+              minWidth: 42,
+              p: 0,
+            }}
           >
             <ChevronLeftIcon sx={{ rotate: "180deg" }} />
           </IconButton>
@@ -63,7 +70,7 @@ const ButtonGroup = ({ onOpenSettlement, onOpenSplit }: Props) => (
         fullWidth
         variant="contained"
         startIcon={<PaymentsOutlinedIcon />}
-        onClick={onOpenSettlement}
+        onClick={onOpenPayment}
         sx={{
           minHeight: 52,
           borderRadius: "14px",
@@ -72,12 +79,17 @@ const ButtonGroup = ({ onOpenSettlement, onOpenSplit }: Props) => (
           color: tokens.accentInk,
           bgcolor: tokens.accent,
           boxShadow: "0 6px 16px rgba(213,164,76,0.35)",
-          "& .MuiButton-startIcon": { ml: 1, mr: 0 },
+          "& .MuiButton-startIcon": {
+            ml: 1,
+            mr: 0,
+          },
           "&:hover": {
             bgcolor: tokens.accentHover,
             boxShadow: "0 8px 20px rgba(213,164,76,0.45)",
           },
-          "&:active": { transform: "scale(0.985)" },
+          "&:active": {
+            transform: "scale(0.985)",
+          },
           ...focusRing,
           ...calm,
         }}

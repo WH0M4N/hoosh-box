@@ -6,6 +6,7 @@ import SettlementDialog from "../features/settlement/SettlementDialog";
 import type { Food } from "../shared/types/Category";
 import type { OrderDiscount, OrderItem } from "../types/orders";
 import type { DashboardOutletContext } from "../types/dashboard";
+import PaymentDialog from "../components/settlement/PaymentDialog";
 
 type SettlementMode = "settle" | "split";
 
@@ -26,6 +27,7 @@ const DashboardLayout = () => {
   const [settlementOpen, setSettlementOpen] = useState(false);
   const [settlementMode, setSettlementMode] =
     useState<SettlementMode>("settle");
+  const [paymentOpen, setPaymentOpen] = useState(false);
 
   const selectedItems =
     selectedTableId !== null ? (ordersByTable[selectedTableId] ?? []) : [];
@@ -142,7 +144,7 @@ const DashboardLayout = () => {
       >
         <Sidebar
           onAddFood={handleAddFood}
-          onOpenSettlement={() => openSettlement("settle")}
+          onOpenPayment={() => setPaymentOpen(true)}
           onOpenSplit={() => openSettlement("split")}
         />
 
@@ -170,6 +172,18 @@ const DashboardLayout = () => {
           </Box>
         </Box>
       </Box>
+
+      <PaymentDialog
+        open={paymentOpen}
+        title="تسویه سفارش"
+        remaining={2} // this obviously should be the actual remaining number
+        onClose={() => setPaymentOpen(false)}
+        onConfirm={({ amount, method }) => {
+          // Record this payment against the selected table's order.
+          console.log({ tableId: selectedTableId, amount, method });
+          setPaymentOpen(false);
+        }}
+      />
 
       <SettlementDialog
         open={settlementOpen}

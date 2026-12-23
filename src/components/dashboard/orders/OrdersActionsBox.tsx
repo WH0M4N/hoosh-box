@@ -275,34 +275,35 @@ const OrdersActionsBox = ({
         </Box>
 
         {/* Total and Submit */}
+        {/* Total and Submit */}
         <Stack
           direction="row"
           sx={{
+            flex: 1,
             minWidth: 0,
-            justifyContent: "start",
             alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "nowrap",
+            gap: 2,
             py: 1.25,
-            flexWrap: "wrap",
           }}
         >
-          <Box sx={{ flex: 1, minWidth: 160 }}>
-            <Stack
-              direction="row"
+          {/* Total */}
+          <Box
+            sx={{
+              flex: 1,
+              minWidth: 0,
+            }}
+          >
+            <Typography
               sx={{
-                alignItems: "center",
-                gap: 0.75,
+                fontSize: 12.5,
+                color: "rgba(255,255,255,0.72)",
                 height: 20,
               }}
             >
-              <Typography
-                sx={{
-                  fontSize: 12.5,
-                  color: "rgba(255,255,255,0.72)",
-                }}
-              >
-                مبلغ نهایی
-              </Typography>
-            </Stack>
+              مبلغ نهایی
+            </Typography>
 
             <Typography
               sx={{
@@ -310,16 +311,22 @@ const OrdersActionsBox = ({
                 fontWeight: 900,
                 lineHeight: 1.25,
                 whiteSpace: "nowrap",
+                fontVariantNumeric: "tabular-nums",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
               }}
+              title={formatPrice(animatedTotal)}
             >
               {formatPrice(animatedTotal)}
             </Typography>
           </Box>
 
+          {/* Submit */}
           <Button
             disabled={!canSubmit}
             onClick={onSubmit}
             sx={{
+              flexShrink: 0,
               minHeight: 48,
               px: 3.5,
               borderRadius: "13px",
