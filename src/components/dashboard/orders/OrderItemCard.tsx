@@ -1,19 +1,18 @@
 import {
   Box,
-  Stack,
-  Typography,
-  Tooltip,
   IconButton,
+  Stack,
   TextField,
+  Tooltip,
+  Typography,
 } from "@mui/material";
-import { tokens, calm, formatPrice, focusRing, fa } from "../../../ui/tokens";
+import { tokens, formatPrice, focusRing, fa } from "../../../ui/tokens";
+import type { OrderItem } from "../../../types/orders";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import RemoveRoundedIcon from "@mui/icons-material/RemoveRounded";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
-// import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
-import type { OrderItem } from "../../../types/orders";
 
-interface OrderItemCardProps {
+interface Props {
   item: OrderItem;
   onQuantityChange: (foodId: number, quantity: number) => void;
   onDescriptionChange: (foodId: number, description: string) => void;
@@ -25,14 +24,10 @@ const OrderItemCard = ({
   onQuantityChange,
   onDescriptionChange,
   onRemoveItem,
-}: OrderItemCardProps) => {
-  // const [showDescription, setShowDescription] = useState(
-  //   Boolean(item.description),
-  // );
-
-  const iconBtn = {
-    width: 30,
-    height: 30,
+}: Props) => {
+  const iconButtonSx = {
+    width: 29,
+    height: 29,
     borderRadius: "9px",
     ...focusRing,
   };
@@ -40,32 +35,82 @@ const OrderItemCard = ({
   return (
     <Box
       sx={{
-        minWidth: 0,
-        p: 1.25,
-        borderRadius: "14px",
-        bgcolor: tokens.surface,
-        border: `1px solid ${tokens.border}`,
-        boxShadow: "0 1px 2px rgba(20,48,45,0.06)",
-        transition: "border-color 150ms ease, box-shadow 150ms ease",
-        "&:hover": {
-          borderColor: tokens.brand,
-          boxShadow: "0 4px 12px rgba(20,48,45,0.10)",
+        borderBottom: `1px solid ${tokens.border}`,
+        "&:last-child": {
+          borderBottom: "none",
         },
-        ...calm,
       }}
     >
-      <Stack
-        direction="row"
+      <Box
         sx={{
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-          gap: 0.5,
+          display: "grid",
+          gridTemplateColumns: "minmax(120px, 1fr) 110px 130px 130px 38px",
+          alignItems: "center",
+          gap: 1,
+          px: 1.5,
+          py: 1.25,
+          minHeight: 62,
+          transition: "background-color 150ms ease",
+          "&:hover": {
+            bgcolor: "rgba(23,79,74,0.025)",
+          },
         }}
       >
-        <Box sx={{ minWidth: 0, flex: 1 }}>
+        {/* Product name + description */}
+        <Stack
+          direction="row"
+          sx={{
+            minWidth: 0,
+            alignItems: "center",
+            gap: 1,
+            direction: "ltr",
+            justifyContent: "space-between",
+          }}
+        >
+          {/* Existing action icons — keep them here */}
+          <TextField
+            size="small"
+            value={item.description}
+            placeholder="توضیحات..."
+            onChange={(event) =>
+              onDescriptionChange(item.foodId, event.target.value)
+            }
+            slotProps={{
+              htmlInput: {
+                "aria-label": `توضیحات ${item.name}`,
+              },
+            }}
+            sx={{
+              width: 112,
+              flexShrink: 0,
+              "& .MuiOutlinedInput-root": {
+                height: 30,
+                borderRadius: "7px",
+                bgcolor: "#F8FAF9",
+                fontSize: 10.5,
+                "& fieldset": {
+                  border: "1.5px solid #9EAEA7",
+                },
+                "&:hover fieldset": {
+                  borderColor: "#718F83",
+                },
+                "&.Mui-focused fieldset": {
+                  borderColor: tokens.brand,
+                  borderWidth: "1.5px",
+                },
+              },
+              "& input": {
+                px: 1,
+                py: 0.5,
+              },
+            }}
+          />
+
+          {/* Existing product name */}
           <Typography
             sx={{
-              fontSize: 14.5,
+              minWidth: 0,
+              fontSize: 13,
               fontWeight: 800,
               color: tokens.text,
               overflow: "hidden",
@@ -75,83 +120,41 @@ const OrderItemCard = ({
           >
             {item.name}
           </Typography>
-          <Typography sx={{ fontSize: 12, color: tokens.textMuted }}>
-            {formatPrice(item.unitPrice)}
-          </Typography>
-        </Box>
-
-        <Stack direction="row" sx={{ gap: 0.25 }}>
-          {/* <Tooltip title="توضیحات">
-            <IconButton
-              size="small"
-              aria-label="توضیحات"
-              aria-pressed={showDescription}
-              onClick={() => setShowDescription((previous) => !previous)}
-              sx={{
-                ...iconBtn,
-                color: showDescription ? tokens.brand : tokens.textMuted,
-                bgcolor: showDescription ? tokens.brandSoft : "transparent",
-              }}
-            >
-              <EditNoteOutlinedIcon sx={{ fontSize: 20 }} />
-            </IconButton>
-          </Tooltip> */}
-
-          <Tooltip title="حذف محصول">
-            <IconButton
-              size="small"
-              aria-label="حذف محصول"
-              onClick={() => onRemoveItem(item.foodId)}
-              sx={{
-                ...iconBtn,
-                color: tokens.busy,
-                "&:hover": { bgcolor: tokens.busySoft },
-              }}
-            >
-              <DeleteOutlinedIcon sx={{ fontSize: 19 }} />
-            </IconButton>
-          </Tooltip>
         </Stack>
-      </Stack>
 
-      <Stack
-        direction="row"
-        sx={{ alignItems: "center", justifyContent: "space-between", mt: 1 }}
-      >
+        {/* Quantity */}
         <Stack
           direction="row"
           sx={{
+            justifyContent: "center",
             alignItems: "center",
             gap: 0.25,
-            p: 0.35,
-            borderRadius: "11px",
-            bgcolor: tokens.brandSoft,
           }}
         >
           <IconButton
             size="small"
-            aria-label="کم کردن"
+            aria-label="کم کردن تعداد"
             disabled={item.quantity <= 1}
             onClick={() => onQuantityChange(item.foodId, item.quantity - 1)}
             sx={{
-              width: 28,
-              height: 28,
-              borderRadius: "8px",
+              ...iconButtonSx,
               color: tokens.brand,
-              "&.Mui-disabled": { color: "rgba(23,79,74,0.3)" },
-              ...focusRing,
+              "&.Mui-disabled": {
+                color: "rgba(23,79,74,0.3)",
+              },
             }}
           >
-            <RemoveRoundedIcon sx={{ fontSize: 18 }} />
+            <RemoveRoundedIcon sx={{ fontSize: 17 }} />
           </IconButton>
 
           <Typography
             sx={{
-              minWidth: 26,
+              minWidth: 24,
               textAlign: "center",
+              fontSize: 13,
               fontWeight: 800,
-              fontSize: 14,
               color: tokens.text,
+              fontVariantNumeric: "tabular-nums",
             }}
           >
             {fa(item.quantity)}
@@ -159,54 +162,68 @@ const OrderItemCard = ({
 
           <IconButton
             size="small"
-            aria-label="اضافه کردن"
+            aria-label="افزودن تعداد"
             onClick={() => onQuantityChange(item.foodId, item.quantity + 1)}
             sx={{
-              width: 28,
-              height: 28,
-              borderRadius: "8px",
+              ...iconButtonSx,
               color: "common.white",
               bgcolor: tokens.brand,
-              "&:hover": { bgcolor: tokens.ink },
-              ...focusRing,
+              "&:hover": {
+                bgcolor: tokens.ink,
+              },
             }}
           >
-            <AddRoundedIcon sx={{ fontSize: 18 }} />
+            <AddRoundedIcon sx={{ fontSize: 17 }} />
           </IconButton>
         </Stack>
 
+        {/* Unit price */}
         <Typography
           sx={{
-            fontWeight: 900,
-            fontSize: 14.5,
+            textAlign: "center",
+            fontSize: 12.5,
+            color: tokens.textMuted,
+            whiteSpace: "nowrap",
+          }}
+        >
+          {formatPrice(item.unitPrice)}
+        </Typography>
+
+        {/* Total price */}
+        <Typography
+          sx={{
+            textAlign: "center",
+            fontSize: 13,
+            fontWeight: 800,
             color: tokens.text,
             whiteSpace: "nowrap",
+            fontVariantNumeric: "tabular-nums",
           }}
         >
           {formatPrice(item.unitPrice * item.quantity)}
         </Typography>
-      </Stack>
 
-      <TextField
-        fullWidth
-        size="small"
-        multiline
-        maxRows={2}
-        value={item.description}
-        placeholder="توضیحات سفارش، مثلاً بدون شکر"
-        onChange={(event) =>
-          onDescriptionChange(item.foodId, event.target.value)
-        }
-        sx={{
-          mt: 1,
-          "& .MuiOutlinedInput-root": {
-            bgcolor: "#F6F9F8",
-            fontSize: 12.5,
-            borderRadius: "4px",
-            py: 0.5,
-          },
-        }}
-      />
+        {/* Remove */}
+        <Stack direction="row" sx={{ justifyContent: "center" }}>
+          <Tooltip title="حذف محصول">
+            <IconButton
+              size="small"
+              aria-label="حذف محصول"
+              onClick={() => onRemoveItem(item.foodId)}
+              sx={{
+                ...iconButtonSx,
+                color: tokens.textMuted,
+                "&:hover": {
+                  color: tokens.busy,
+                  bgcolor: tokens.busySoft,
+                },
+              }}
+            >
+              <DeleteOutlinedIcon sx={{ fontSize: 18 }} />
+            </IconButton>
+          </Tooltip>
+        </Stack>
+      </Box>
     </Box>
   );
 };

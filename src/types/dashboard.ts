@@ -11,4 +11,6 @@ export interface DashboardOutletContext {
   onDescriptionChange: (foodId: number, description: string) => void;
   onRemoveItem: (foodId: number) => void;
   onDiscountChange: (discount: OrderDiscount) => void;
+  onOpenPayment: () => void;
+  onOpenSplit: () => void;
 }

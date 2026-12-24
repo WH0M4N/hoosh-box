@@ -3,10 +3,10 @@ import { Outlet } from "react-router";
 import { Box } from "@mui/material";
 import Sidebar from "../features/sidebar/Sidebar";
 import SettlementDialog from "../features/settlement/SettlementDialog";
+import PaymentDialog from "../components/settlement/PaymentDialog";
 import type { Food } from "../shared/types/Category";
 import type { OrderDiscount, OrderItem } from "../types/orders";
 import type { DashboardOutletContext } from "../types/dashboard";
-import PaymentDialog from "../components/settlement/PaymentDialog";
 
 type SettlementMode = "settle" | "split";
 
@@ -23,7 +23,6 @@ const DashboardLayout = () => {
   const [discountsByTable, setDiscountsByTable] = useState<
     Record<number, OrderDiscount>
   >({});
-
   const [settlementOpen, setSettlementOpen] = useState(false);
   const [settlementMode, setSettlementMode] =
     useState<SettlementMode>("settle");
@@ -43,7 +42,6 @@ const DashboardLayout = () => {
     setSettlementMode(mode);
     setSettlementOpen(true);
   };
-
   const handleAddFood = (food: Food) => {
     if (selectedTableId === null) return;
 
@@ -74,7 +72,6 @@ const DashboardLayout = () => {
       };
     });
   };
-
   const handleQuantityChange = (foodId: number, quantity: number) => {
     if (selectedTableId === null || quantity < 1) return;
 
@@ -85,7 +82,6 @@ const DashboardLayout = () => {
       ),
     }));
   };
-
   const handleDescriptionChange = (foodId: number, description: string) => {
     if (selectedTableId === null) return;
 
@@ -96,7 +92,6 @@ const DashboardLayout = () => {
       ),
     }));
   };
-
   const handleRemoveItem = (foodId: number) => {
     if (selectedTableId === null) return;
 
@@ -107,7 +102,6 @@ const DashboardLayout = () => {
       ),
     }));
   };
-
   const handleDiscountChange = (discount: OrderDiscount) => {
     if (selectedTableId === null) return;
 
@@ -120,12 +114,17 @@ const DashboardLayout = () => {
   const outletContext: DashboardOutletContext = {
     selectedTableId,
     onSelectTable: setSelectedTableId,
+
     items: selectedItems,
     discount: selectedDiscount,
+
     onQuantityChange: handleQuantityChange,
     onDescriptionChange: handleDescriptionChange,
     onRemoveItem: handleRemoveItem,
     onDiscountChange: handleDiscountChange,
+
+    onOpenPayment: () => setPaymentOpen(true),
+    onOpenSplit: () => openSettlement("split"),
   };
 
   return (
@@ -142,11 +141,7 @@ const DashboardLayout = () => {
           bgcolor: "grey.300",
         }}
       >
-        <Sidebar
-          onAddFood={handleAddFood}
-          onOpenPayment={() => setPaymentOpen(true)}
-          onOpenSplit={() => openSettlement("split")}
-        />
+        <Sidebar onAddFood={handleAddFood} />
 
         <Box
           className="main-layout"
@@ -176,10 +171,9 @@ const DashboardLayout = () => {
       <PaymentDialog
         open={paymentOpen}
         title="تسویه سفارش"
-        remaining={2} // this obviously should be the actual remaining number
+        remaining={2}
         onClose={() => setPaymentOpen(false)}
         onConfirm={({ amount, method }) => {
-          // Record this payment against the selected table's order.
           console.log({ tableId: selectedTableId, amount, method });
           setPaymentOpen(false);
         }}

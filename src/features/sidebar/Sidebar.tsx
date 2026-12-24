@@ -9,11 +9,9 @@ import { tokens } from "../../ui/tokens";
 
 interface Props {
   onAddFood: (food: Food) => void;
-  onOpenPayment: () => void;
-  onOpenSplit: () => void;
 }
 
-const Sidebar = ({ onAddFood, onOpenPayment, onOpenSplit }: Props) => {
+const Sidebar = ({ onAddFood }: Props) => {
   const [selectedCategoryId, setSelectedCategoryId] = useState<
     Category["id"] | null
   >(categories[0]?.id ?? null);
@@ -53,7 +51,7 @@ const Sidebar = ({ onAddFood, onOpenPayment, onOpenSplit }: Props) => {
 
       <Foods foods={selectedFoods} handleSelectedFood={onAddFood} />
 
-      <ButtonGroup onOpenPayment={onOpenPayment} onOpenSplit={onOpenSplit} />
+      <ButtonGroup />
     </Box>
   );
 };

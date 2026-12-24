@@ -300,18 +300,18 @@ const FoodBox = <T extends Item>({
 
       {/* Shared food options menu */}
       <Menu
-          anchorEl={menuAnchor}
-  open={Boolean(menuAnchor)}
-  onClose={closeMenu}
-  onClick={(event) => event.stopPropagation()}
-  anchorOrigin={{
-    vertical: "bottom",
-    horizontal: "left",
-  }}
-  transformOrigin={{
-    vertical: "top",
-    horizontal: "right",
-  }}
+        anchorEl={menuAnchor}
+        open={Boolean(menuAnchor)}
+        onClose={closeMenu}
+        onClick={(event) => event.stopPropagation()}
+        anchorOrigin={{
+          vertical: "bottom",
+          horizontal: "left",
+        }}
+        transformOrigin={{
+          vertical: "top",
+          horizontal: "right",
+        }}
         slotProps={{
           paper: {
             sx: {

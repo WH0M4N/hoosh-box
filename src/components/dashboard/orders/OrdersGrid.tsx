@@ -13,6 +13,8 @@ interface Props {
   onRemoveItem: (foodId: number) => void;
 }
 
+const gridColumns = "minmax(120px, 1fr) 110px 130px 130px 38px";
+
 const OrdersGrid = ({
   tableId,
   items,
@@ -20,26 +22,28 @@ const OrdersGrid = ({
   onQuantityChange,
   onRemoveItem,
 }: Props) => {
+  const isEmpty = tableId === null || items.length === 0;
+
   return (
     <Box
       sx={{
         flex: 1,
         minHeight: 0,
         overflowY: "auto",
-        p: 1.5,
-        bgcolor: "#F3F7F6",
+        bgcolor: tokens.surface,
         ...thinScroll("#AAB9B5"),
       }}
     >
-      {tableId === null || items.length === 0 ? (
+      {isEmpty ? (
         <Stack
           sx={{
             height: "100%",
-            minHeight: 120,
+            minHeight: 160,
             alignItems: "center",
             justifyContent: "center",
             gap: 0.75,
             textAlign: "center",
+            px: 2,
           }}
         >
           <Box
@@ -48,39 +52,100 @@ const OrdersGrid = ({
               height: 56,
               display: "grid",
               placeItems: "center",
-              borderRadius: "18px",
+              borderRadius: "17px",
               bgcolor: tokens.brandSoft,
               color: tokens.brand,
               mb: 0.5,
             }}
           >
             {tableId === null ? (
-              <TableBarOutlinedIcon sx={{ fontSize: 28 }} />
+              <TableBarOutlinedIcon sx={{ fontSize: 27 }} />
             ) : (
-              <ReceiptLongIcon sx={{ fontSize: 28 }} />
+              <ReceiptLongIcon sx={{ fontSize: 27 }} />
             )}
           </Box>
 
-          <Typography sx={{ fontWeight: 800, color: tokens.text }}>
+          <Typography
+            sx={{
+              fontWeight: 800,
+              fontSize: 14,
+              color: tokens.text,
+            }}
+          >
             {tableId === null ? "یک میز انتخاب کنید" : "سفارش خالی است"}
           </Typography>
 
-          <Typography sx={{ fontSize: 13, color: tokens.textMuted }}>
+          <Typography
+            sx={{
+              fontSize: 12,
+              color: tokens.textMuted,
+            }}
+          >
             {tableId === null
-              ? "از بخش میزها در پایین، میز مورد نظر را بزنید."
+              ? "از بخش میزها، میز مورد نظر را انتخاب کنید."
               : "از منوی سمت راست، محصول اضافه کنید."}
           </Typography>
         </Stack>
       ) : (
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns:
-              "repeat(auto-fill, minmax(min(100%, 240px), 1fr))",
-            gap: 1.25,
-            alignContent: "start",
-          }}
-        >
+        <Box sx={{ minWidth: 0 }}>
+          {/* Column headings */}
+          <Box
+            sx={{
+              position: "sticky",
+              top: 0,
+              zIndex: 2,
+              display: "grid",
+              gridTemplateColumns: gridColumns,
+              alignItems: "center",
+              gap: 1,
+              px: 1.5,
+              py: 1.5,
+              bgcolor: tokens.surface,
+              borderBottom: `1px solid ${tokens.border}`,
+            }}
+          >
+            <Typography
+              sx={{ fontSize: 11.5, fontWeight: 800, color: tokens.textMuted }}
+            >
+              محصول
+            </Typography>
+
+            <Typography
+              sx={{
+                fontSize: 11.5,
+                fontWeight: 800,
+                color: tokens.textMuted,
+                textAlign: "center",
+              }}
+            >
+              تعداد
+            </Typography>
+
+            <Typography
+              sx={{
+                fontSize: 11.5,
+                fontWeight: 800,
+                color: tokens.textMuted,
+                textAlign: "center",
+              }}
+            >
+              قیمت واحد
+            </Typography>
+
+            <Typography
+              sx={{
+                fontSize: 11.5,
+                fontWeight: 800,
+                color: tokens.textMuted,
+                textAlign: "center",
+              }}
+            >
+              مبلغ کل
+            </Typography>
+
+            <Box />
+          </Box>
+
           {items.map((item) => (
             <OrderItemCard
               key={item.foodId}

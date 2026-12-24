@@ -14,6 +14,8 @@ const Dashboard = () => {
     onDescriptionChange,
     onRemoveItem,
     onDiscountChange,
+    onOpenPayment,
+    onOpenSplit,
   } = useOutletContext<DashboardOutletContext>();
 
   return (
@@ -43,6 +45,8 @@ const Dashboard = () => {
           onDescriptionChange={onDescriptionChange}
           onRemoveItem={onRemoveItem}
           onDiscountChange={onDiscountChange}
+          onOpenPayment={onOpenPayment}
+          onOpenSplit={onOpenSplit}
         />
       </Box>
 

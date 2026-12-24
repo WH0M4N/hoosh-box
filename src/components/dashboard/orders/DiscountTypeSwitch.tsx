@@ -1,71 +1,79 @@
 import { Box, ButtonBase, Typography } from "@mui/material";
-import { calm, tokens, focusRing } from "../../../ui/tokens";
-import type { OrderDiscount } from "../../../types/orders";
+import { tokens } from "../../../ui/tokens";
 
-const DiscountTypeSwitch = ({
-  value,
-  onChange,
-}: {
-  value: OrderDiscount["type"];
-  onChange: (type: OrderDiscount["type"]) => void;
-}) => {
-  const options: { value: OrderDiscount["type"]; label: string }[] = [
-    { value: "amount", label: "مبلغ" },
-    { value: "percent", label: "درصد" },
+interface Props {
+  value: "amount" | "percent";
+  onChange: (value: "amount" | "percent") => void;
+}
+
+const DiscountTypeSwitch = ({ value, onChange }: Props) => {
+  const options = [
+    { value: "amount" as const, label: "مبلغی" },
+    { value: "percent" as const, label: "درصدی" },
   ];
 
   return (
     <Box
-      role="radiogroup"
-      aria-label="نوع تخفیف"
       sx={{
         position: "relative",
-        display: "grid",
-        gridTemplateColumns: "1fr 1fr",
-        width: 132,
+        isolation: "isolate",
+        display: "flex",
+        flex: "0 0 116px",
+        minWidth: 116,
         height: 40,
-        p: "3px",
-        borderRadius: "12px",
-        bgcolor: "rgba(255,255,255,0.14)",
-        direction: "rtl",
+        p: 0.4,
+        gap: 0.4,
+        borderRadius: "10px",
+        bgcolor: "#F0F4F2",
+        border: `1px solid ${tokens.border}`,
+        overflow: "hidden",
       }}
     >
+      {/* Sliding indicator */}
       <Box
-        aria-hidden
         sx={{
           position: "absolute",
           top: 3,
+          right: 3,
           bottom: 3,
           width: "calc(50% - 3px)",
-          insetInlineStart: value === "amount" ? "3px" : "50%",
-          borderRadius: "9px",
-          bgcolor: "common.white",
-          boxShadow: "0 2px 6px rgba(0,0,0,0.25)",
-          transition: "inset-inline-start 240ms cubic-bezier(0.4, 0, 0.2, 1)",
-          ...calm,
+          borderRadius: "7px",
+          bgcolor: tokens.surface,
+          boxShadow: "0 1px 4px rgba(20,48,45,0.13)",
+          transform:
+            value === "percent" ? "translateX(-100%)" : "translateX(0)",
+          transition: "transform 420ms cubic-bezier(0.22, 1, 0.36, 1)",
+          pointerEvents: "none",
+          zIndex: -1,
         }}
       />
+
       {options.map((option) => {
         const selected = value === option.value;
+
         return (
           <ButtonBase
             key={option.value}
-            role="radio"
-            aria-checked={selected}
             onClick={() => onChange(option.value)}
+            aria-pressed={selected}
             sx={{
               position: "relative",
               zIndex: 1,
-              borderRadius: "9px",
-              fontSize: 13,
-              fontWeight: 800,
-              color: selected ? tokens.text : "rgba(255,255,255,0.85)",
-              transition: "color 200ms ease",
-              ...focusRing,
-              ...calm,
+              flex: 1,
+              minWidth: 0,
+              borderRadius: "7px",
+              fontSize: 11,
+              fontWeight: selected ? 800 : 600,
+              color: selected ? tokens.brand : tokens.textMuted,
+              transition: "color 300ms ease, font-weight 300ms ease",
+              ...(!selected && {
+                "&:hover": {
+                  color: tokens.text,
+                },
+              }),
             }}
           >
-            <Typography>{option.label}</Typography>
+            <Typography variant="caption">{option.label}</Typography>
           </ButtonBase>
         );
       })}
