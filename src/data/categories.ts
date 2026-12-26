@@ -12,7 +12,43 @@ export const categories = [
     id: 2,
     name: "پیتزا",
     foods: [
-      { id: 201, name: "پیتزا مخصوص", price: 320000, capacity: 18 },
+      {
+        id: 201,
+        name: "پیتزا مخصوص",
+        price: 320000,
+        capacity: 18,
+
+        recipe: {
+          ingredients: [
+            {
+              id: "pizza-dough",
+              name: "خمیر پیتزا",
+              quantity: 1,
+              unit: "portion",
+            },
+            {
+              id: "pizza-cheese",
+              name: "پنیر پیتزا",
+              quantity: 100,
+              unit: "g",
+            },
+            {
+              id: "green-pepper",
+              name: "فلفل دلمه‌ای",
+              quantity: 25,
+              unit: "g",
+              removable: true,
+            },
+            {
+              id: "mushroom",
+              name: "قارچ",
+              quantity: 40,
+              unit: "g",
+              removable: true,
+            },
+          ],
+        },
+      },
       { id: 202, name: "پیتزا پپرونی", price: 290000, capacity: 4 },
       { id: 203, name: "پیتزا مرغ", price: 275000, capacity: 12 },
     ],
@@ -30,6 +66,65 @@ export const categories = [
     id: 4,
     name: "نوشیدنی سرد",
     foods: [
+      {
+        id: 404,
+        name: "شیک نوتلا",
+        price: 185000,
+        capacity: 10,
+
+        recipe: {
+          ingredients: [
+            {
+              id: "nutella",
+              name: "نوتلا",
+              quantity: 35,
+              unit: "g",
+            },
+            {
+              id: "milk",
+              name: "شیر",
+              quantity: 200,
+              unit: "ml",
+            },
+          ],
+
+          modifierGroups: [
+            {
+              id: "ice-cream-type",
+              name: "نوع بستنی",
+              required: true,
+              defaultOptionId: "vanilla",
+
+              options: [
+                {
+                  id: "vanilla",
+                  name: "بستنی وانیلی",
+                  ingredients: [
+                    {
+                      id: "vanilla-ice-cream",
+                      name: "بستنی وانیلی",
+                      quantity: 80,
+                      unit: "g",
+                    },
+                  ],
+                },
+                {
+                  id: "chocolate",
+                  name: "بستنی شکلاتی",
+                  ingredients: [
+                    {
+                      id: "chocolate-ice-cream",
+                      name: "بستنی شکلاتی",
+                      quantity: 80,
+                      unit: "g",
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
       { id: 401, name: "موهیتو", price: 85000, capacity: 22 },
       { id: 402, name: "لیموناد", price: 75000, capacity: 5 },
       { id: 403, name: "آیس لاته", price: 110000, capacity: 14 },

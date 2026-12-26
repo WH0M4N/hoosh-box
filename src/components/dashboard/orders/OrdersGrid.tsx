@@ -4,20 +4,24 @@ import OrderItemCard from "./OrderItemCard";
 import type { OrderItem } from "../../../types/orders";
 import TableBarOutlinedIcon from "@mui/icons-material/TableBarOutlined";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
+import type { Food } from "../../../shared/types/Category";
 
 interface Props {
   tableId: number | null;
   items: OrderItem[];
-  onQuantityChange: (foodId: number, quantity: number) => void;
-  onDescriptionChange: (foodId: number, description: string) => void;
-  onRemoveItem: (foodId: number) => void;
+  foodsById: Record<number, Food>;
+  onCustomize: (itemId: string) => void;
+  onQuantityChange: (itemId: string, quantity: number) => void;
+  onDescriptionChange: (itemId: string, description: string) => void;
+  onRemoveItem: (itemId: string) => void;
 }
-
 const gridColumns = "minmax(120px, 1fr) 110px 130px 130px 38px";
 
 const OrdersGrid = ({
   tableId,
   items,
+  foodsById,
+  onCustomize,
   onDescriptionChange,
   onQuantityChange,
   onRemoveItem,
@@ -148,8 +152,10 @@ const OrdersGrid = ({
 
           {items.map((item) => (
             <OrderItemCard
-              key={item.foodId}
+              key={item.id}
               item={item}
+              food={foodsById[item.foodId]}
+              onCustomize={onCustomize}
               onQuantityChange={onQuantityChange}
               onDescriptionChange={onDescriptionChange}
               onRemoveItem={onRemoveItem}

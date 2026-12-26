@@ -7,7 +7,7 @@ import {
   MenuItem,
   Typography,
 } from "@mui/material";
-import MoreVertRoundedIcon from "@mui/icons-material/MoreVertRounded";
+import MoreHorizRoundedIcon from "@mui/icons-material/MoreHorizRounded";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import type { Category, Food } from "../../shared/types/Category";
@@ -16,33 +16,34 @@ import { calm, fa, focusRing, thinScroll, tokens } from "../../ui/tokens";
 type BoxType = "foods" | "categories";
 type Item = Category | Food;
 
+export type FoodStockStatus = "available" | "low" | "unavailable";
+
 interface Props<T extends Item> {
   items: T[];
   handleSelectItem: (item: T) => void;
   selectedItemId?: T["id"] | null;
   type: BoxType;
-  /** How many of each food are in the current order. */
   quantities?: Partial<Record<Food["id"], number>>;
+  stockStatus?: Partial<Record<Food["id"], FoodStockStatus>>;
   onManageStock?: (food: Food) => void;
   onEditFood?: (food: Food) => void;
 }
 
-const STOCK_WARNING_THRESHOLD = 10;
 const CATEGORY_HEIGHT = 46;
 const CATEGORY_GAP = 6;
 const VISIBLE_CATEGORY_ROWS = 5;
 
-/** Only exceptions get a label. An untracked capacity counts as available. */
-const stockNote = (capacity: number | null | undefined) => {
-  if (capacity == null || capacity > STOCK_WARNING_THRESHOLD) return null;
-  if (capacity <= 0) return { label: "ناموجود", color: "#FF9D94" };
-  return { label: `تنها ${fa(capacity)} عدد`, color: "#FFB38A" };
+const stockColors: Record<FoodStockStatus, string> = {
+  available: "#55C99A",
+  low: "#E7B85B",
+  unavailable: "#E77C75",
 };
 
 const menuItemSx = {
-  minHeight: 40,
-  gap: 1,
-  borderRadius: "8px",
+  minHeight: 42,
+  gap: 1.25,
+  borderRadius: "9px",
+  mx: 0.5,
   fontSize: 13,
   fontWeight: 600,
   color: tokens.text,
@@ -54,14 +55,16 @@ const FoodBox = <T extends Item>({
   selectedItemId,
   type,
   quantities,
+  stockStatus,
   onManageStock,
   onEditFood,
 }: Props<T>) => {
-  const [menu, setMenu] = useState<{ anchor: HTMLElement; food: Food } | null>(
-    null,
-  );
+  const [menu, setMenu] = useState<{
+    anchor: HTMLElement;
+    food: Food;
+  } | null>(null);
+
   const closeMenu = () => setMenu(null);
-  const hasActions = Boolean(onManageStock || onEditFood);
 
   if (type === "categories") {
     return (
@@ -74,7 +77,6 @@ const FoodBox = <T extends Item>({
           gridTemplateColumns: "repeat(auto-fill, minmax(104px, 1fr))",
           gridAutoRows: `${CATEGORY_HEIGHT}px`,
           gap: `${CATEGORY_GAP}px`,
-          // Always ends on a full row, never a sliced one.
           maxHeight:
             VISIBLE_CATEGORY_ROWS * CATEGORY_HEIGHT +
             (VISIBLE_CATEGORY_ROWS - 1) * CATEGORY_GAP,
@@ -137,10 +139,11 @@ const FoodBox = <T extends Item>({
       >
         {items.map((item) => {
           const food = item as Food;
-          const note = stockNote(food.capacity);
-          // const soldOut = food.capacity != null && food.capacity <= 0;
+          const isSelected = selectedItemId === food.id;
           const quantity = quantities?.[food.id] ?? 0;
           const inOrder = quantity > 0;
+          const status = stockStatus?.[food.id] ?? "available";
+          const statusColor = stockColors[status];
 
           return (
             <Box
@@ -148,30 +151,45 @@ const FoodBox = <T extends Item>({
               sx={{
                 minWidth: 0,
                 display: "flex",
+                position: "relative",
+                overflow: "hidden",
                 borderRadius: "12px",
                 border: "1px solid",
-                borderColor: inOrder ? tokens.accent : "transparent",
+                borderColor: isSelected ? tokens.accent : `${statusColor}55`,
                 bgcolor: "rgba(255,255,255,0.07)",
+                transition:
+                  "border-color 160ms ease, background-color 160ms ease",
                 "&:hover": {
-                  bgcolor: "rgba(255,255,255,0.13)",
+                  bgcolor: "rgba(255,255,255,0.11)",
+                },
+                "&::after": {
+                  content: '""',
+                  position: "absolute",
+                  right: 0,
+                  top: "12%",
+                  bottom: "12%",
+                  width: "3px",
+                  borderRadius: "3px 0 0 3px",
+                  bgcolor: statusColor,
+                  pointerEvents: "none",
                 },
               }}
             >
               <ButtonBase
-                // disabled={soldOut}
                 onClick={() => handleSelectItem(item)}
+                aria-pressed={isSelected}
                 sx={{
                   flex: 1,
                   minWidth: 0,
                   minHeight: 88,
                   p: 1.25,
+                  pr: 1.75,
                   flexDirection: "column",
                   alignItems: "stretch",
                   justifyContent: "space-between",
                   gap: 1,
                   textAlign: "start",
                   borderRadius: "11px",
-                  // opacity: soldOut ? 0.5 : 1,
                   ...focusRing,
                   ...calm,
                 }}
@@ -192,29 +210,23 @@ const FoodBox = <T extends Item>({
                   component="span"
                   sx={{
                     display: "flex",
-                    flexWrap: "wrap",
                     alignItems: "center",
                     justifyContent: "space-between",
                     gap: 0.5,
+                    width: "100%",
                   }}
                 >
                   <Typography
                     component="span"
-                    sx={{ fontSize: 13, color: "rgba(255,255,255,0.72)" }}
+                    sx={{
+                      fontSize: 13,
+                      color: "rgba(255,255,255,0.72)",
+                    }}
                   >
                     {typeof food.price === "number"
                       ? `${fa(food.price)} تومان`
                       : ""}
                   </Typography>
-
-                  {note && (
-                    <Typography
-                      component="span"
-                      sx={{ fontSize: 12, fontWeight: 700, color: note.color }}
-                    >
-                      {note.label}
-                    </Typography>
-                  )}
 
                   {inOrder && (
                     <Box
@@ -238,25 +250,33 @@ const FoodBox = <T extends Item>({
                 </Box>
               </ButtonBase>
 
-              {/* A sibling of the card button: buttons cannot be nested. */}
-              {hasActions && (
-                <IconButton
-                  size="small"
-                  aria-label={`گزینه‌های ${food.name}`}
-                  aria-haspopup="menu"
-                  onClick={(event) =>
-                    setMenu({ anchor: event.currentTarget, food })
-                  }
-                  sx={{
-                    alignSelf: "flex-start",
-                    m: 0.5,
-                    color: "rgba(255,255,255,0.65)",
-                    ...focusRing,
-                  }}
-                >
-                  <MoreVertRoundedIcon sx={{ fontSize: 19 }} />
-                </IconButton>
-              )}
+              <IconButton
+                size="small"
+                aria-label={`گزینه‌های ${food.name}`}
+                aria-haspopup="menu"
+                aria-expanded={menu?.food.id === food.id}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setMenu({
+                    anchor: event.currentTarget,
+                    food,
+                  });
+                }}
+                sx={{
+                  alignSelf: "flex-start",
+                  m: 0.5,
+                  mt: 0.75,
+                  color: "rgba(255,255,255,0.65)",
+                  borderRadius: "8px",
+                  "&:hover": {
+                    color: "common.white",
+                    bgcolor: "rgba(255,255,255,0.12)",
+                  },
+                  ...focusRing,
+                }}
+              >
+                <MoreHorizRoundedIcon sx={{ fontSize: 20 }} />
+              </IconButton>
             </Box>
           );
         })}
@@ -269,7 +289,8 @@ const FoodBox = <T extends Item>({
         slotProps={{
           paper: {
             sx: {
-              minWidth: 165,
+              minWidth: 175,
+              p: 0.5,
               borderRadius: "12px",
               border: `1px solid ${tokens.border}`,
               boxShadow: "0 8px 28px rgba(20,48,45,0.14)",
@@ -277,32 +298,29 @@ const FoodBox = <T extends Item>({
           },
         }}
       >
-        {onManageStock && (
-          <MenuItem
-            sx={menuItemSx}
-            onClick={() => {
-              if (menu) onManageStock(menu.food);
-              closeMenu();
-            }}
-          >
-            <Inventory2OutlinedIcon
-              sx={{ fontSize: 18, color: tokens.textMuted }}
-            />
-            مدیریت موجودی
-          </MenuItem>
-        )}
-        {onEditFood && (
-          <MenuItem
-            sx={menuItemSx}
-            onClick={() => {
-              if (menu) onEditFood(menu.food);
-              closeMenu();
-            }}
-          >
-            <EditOutlinedIcon sx={{ fontSize: 18, color: tokens.textMuted }} />
-            ویرایش محصول
-          </MenuItem>
-        )}
+        <MenuItem
+          sx={menuItemSx}
+          onClick={() => {
+            if (menu) onManageStock?.(menu.food);
+            closeMenu();
+          }}
+        >
+          <Inventory2OutlinedIcon
+            sx={{ fontSize: 18, color: tokens.textMuted }}
+          />
+          مدیریت موجودی
+        </MenuItem>
+
+        <MenuItem
+          sx={menuItemSx}
+          onClick={() => {
+            if (menu) onEditFood?.(menu.food);
+            closeMenu();
+          }}
+        >
+          <EditOutlinedIcon sx={{ fontSize: 18, color: tokens.textMuted }} />
+          ویرایش محصول
+        </MenuItem>
       </Menu>
     </Box>
   );

@@ -74,7 +74,7 @@ const Tables = ({ selectedTableId, tableNames, onSelectTable }: Props) => {
   return (
     <Box
       sx={{
-        height: 250,
+        height: 300,
         flexShrink: 0,
         display: "flex",
         flexDirection: "column",

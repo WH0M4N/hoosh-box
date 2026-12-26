@@ -29,7 +29,7 @@ const TablesGrid = ({
       sx={{
         display: "grid",
         // Columns follow the space available, not the screen width.
-        gridTemplateColumns: "repeat(auto-fill, minmax(112px, 1fr))",
+        gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))",
         gap: 0.75,
       }}
     >
@@ -45,7 +45,7 @@ const TablesGrid = ({
             aria-pressed={isSelected}
             aria-label={`میز ${table.number} ${customName ?? ""}، ${isOccupied ? "پر" : "خالی"}، ظرفیت ${table.capacity} نفر`}
             sx={{
-              height: 56,
+              height: 64,
               px: 1.5,
               display: "flex",
               alignItems: "center",

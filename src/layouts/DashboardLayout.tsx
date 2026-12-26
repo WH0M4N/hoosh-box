@@ -4,10 +4,11 @@ import { Box } from "@mui/material";
 import Sidebar from "../features/sidebar/Sidebar";
 import SettlementDialog from "../features/settlement/SettlementDialog";
 import PaymentDialog from "../components/settlement/PaymentDialog";
-import type { Food } from "../shared/types/Category";
+import type { Food, OrderItemCustomization } from "../shared/types/Category";
 import type { OrderDiscount, OrderItem } from "../types/orders";
 import type { DashboardOutletContext } from "../types/dashboard";
 import { getOrderTotals } from "../utils/orderTotals";
+import { createDefaultCustomization } from "../utils/foodCustomization";
 
 const defaultDiscount: OrderDiscount = { type: "amount", value: 0 };
 
@@ -63,31 +64,73 @@ const DashboardLayout = () => {
   };
 
   const handleAddFood = (food: Food) =>
-    updateOrder((items) =>
-      items.some((item) => item.foodId === food.id)
-        ? items.map((item) =>
-            item.foodId === food.id
-              ? { ...item, quantity: item.quantity + 1 }
-              : item,
-          )
-        : [
-            ...items,
-            {
-              foodId: food.id,
-              name: food.name,
-              unitPrice: food.price,
-              quantity: 1,
-              description: "",
-            },
-          ],
-    );
+    updateOrder((items) => {
+      const existing = items.find(
+        (item) =>
+          item.foodId === food.id &&
+          item.customization.removedIngredientIds.length === 0 &&
+          Object.keys(item.customization.selectedOptions).length === 0,
+      );
 
-  const patchItem = (foodId: number, patch: Partial<OrderItem>) =>
+      if (existing) {
+        return items.map((item) =>
+          item.id === existing.id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item,
+        );
+      }
+
+      return [
+        ...items,
+        {
+          id: crypto.randomUUID(),
+          foodId: food.id,
+          name: food.name,
+          unitPrice: food.price,
+          quantity: 1,
+          description: "",
+          customization: createDefaultCustomization(food),
+        },
+      ];
+    });
+
+  const patchItem = (itemId: string, patch: Partial<OrderItem>) =>
     updateOrder((items) =>
-      items.map((item) =>
-        item.foodId === foodId ? { ...item, ...patch } : item,
-      ),
+      items.map((item) => (item.id === itemId ? { ...item, ...patch } : item)),
     );
+  const handleUpdateItemCustomization = (
+    itemId: string,
+    customization: OrderItemCustomization,
+    applyToQuantity: number,
+  ) => {
+    updateOrder((items) => {
+      const target = items.find((item) => item.id === itemId);
+
+      if (!target || applyToQuantity < 1 || applyToQuantity > target.quantity) {
+        return items;
+      }
+
+      const remainingQuantity = target.quantity - applyToQuantity;
+
+      if (remainingQuantity === 0) {
+        return items.map((item) =>
+          item.id === itemId ? { ...item, customization } : item,
+        );
+      }
+
+      return [
+        ...items.map((item) =>
+          item.id === itemId ? { ...item, quantity: remainingQuantity } : item,
+        ),
+        {
+          ...target,
+          id: crypto.randomUUID(),
+          quantity: applyToQuantity,
+          customization,
+        },
+      ];
+    });
+  };
 
   const handleDiscountChange = (discount: OrderDiscount) => {
     if (selectedTableId === null) return;
@@ -108,13 +151,17 @@ const DashboardLayout = () => {
     onRenameTable: handleRenameTable,
     items: selectedItems,
     discount: selectedDiscount,
-    onQuantityChange: (foodId, quantity) => {
-      if (quantity >= 1) patchItem(foodId, { quantity });
+    onQuantityChange: (itemId, quantity) => {
+      if (quantity >= 1) patchItem(itemId, { quantity });
     },
-    onDescriptionChange: (foodId, description) =>
-      patchItem(foodId, { description }),
-    onRemoveItem: (foodId) =>
-      updateOrder((items) => items.filter((item) => item.foodId !== foodId)),
+
+    onDescriptionChange: (itemId, description) =>
+      patchItem(itemId, { description }),
+
+    onRemoveItem: (itemId) =>
+      updateOrder((items) => items.filter((item) => item.id !== itemId)),
+
+    onUpdateItemCustomization: handleUpdateItemCustomization,
     onDiscountChange: handleDiscountChange,
     onOpenPayment: () => setPaymentOpen(true),
     onOpenSplit: () => {

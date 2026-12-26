@@ -11,20 +11,36 @@ import type { OrderItem } from "../../../types/orders";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import RemoveRoundedIcon from "@mui/icons-material/RemoveRounded";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
+import type { Food } from "../../../shared/types/Category";
+import {
+  getCustomizationSummary,
+  isFoodCustomizable,
+} from "../../../utils/foodCustomization";
+import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
 
 interface Props {
   item: OrderItem;
-  onQuantityChange: (foodId: number, quantity: number) => void;
-  onDescriptionChange: (foodId: number, description: string) => void;
-  onRemoveItem: (foodId: number) => void;
+  food?: Food;
+  onCustomize: (itemId: string) => void;
+  onQuantityChange: (itemId: string, quantity: number) => void;
+  onDescriptionChange: (itemId: string, description: string) => void;
+  onRemoveItem: (itemId: string) => void;
 }
 
 const OrderItemCard = ({
   item,
+  food,
+  onCustomize,
   onQuantityChange,
   onDescriptionChange,
   onRemoveItem,
 }: Props) => {
+  const canCustomize = food ? isFoodCustomizable(food) : false;
+
+  const customizationSummary = food
+    ? getCustomizationSummary(food, item.customization)
+    : [];
+
   const iconButtonSx = {
     width: 29,
     height: 29,
@@ -63,17 +79,69 @@ const OrderItemCard = ({
             minWidth: 0,
             alignItems: "center",
             gap: 1,
-            direction: "ltr",
+            direction: "rtl",
             justifyContent: "space-between",
           }}
         >
-          {/* Existing action icons — keep them here */}
+          <Stack direction="column" sx={{ minWidth: 0, flex: 1, gap: 0.25 }}>
+            <Typography
+              sx={{
+                minWidth: 0,
+                fontSize: 13,
+                fontWeight: 800,
+                color: tokens.text,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {item.name}
+            </Typography>
+
+            {customizationSummary.length > 0 && (
+              <Typography
+                sx={{
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  color: tokens.brand,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {customizationSummary.join(" · ")}
+              </Typography>
+            )}
+          </Stack>
+
+          {canCustomize && (
+            <Tooltip title="سفارشی‌سازی محصول">
+              <IconButton
+                size="small"
+                aria-label={`سفارشی‌سازی ${item.name}`}
+                onClick={() => onCustomize(item.id)}
+                sx={{
+                  ...iconButtonSx,
+                  flexShrink: 0,
+                  color: customizationSummary.length
+                    ? tokens.brand
+                    : tokens.textMuted,
+                  bgcolor: customizationSummary.length
+                    ? tokens.brandSoft
+                    : "transparent",
+                }}
+              >
+                <TuneRoundedIcon sx={{ fontSize: 18 }} />
+              </IconButton>
+            </Tooltip>
+          )}
+
           <TextField
             size="small"
             value={item.description}
             placeholder="توضیحات..."
             onChange={(event) =>
-              onDescriptionChange(item.foodId, event.target.value)
+              onDescriptionChange(item.id, event.target.value)
             }
             slotProps={{
               htmlInput: {
@@ -105,22 +173,19 @@ const OrderItemCard = ({
               },
             }}
           />
-
-          {/* Existing product name */}
+        </Stack>
+        {customizationSummary.length > 0 && (
           <Typography
             sx={{
-              minWidth: 0,
-              fontSize: 13,
-              fontWeight: 800,
-              color: tokens.text,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              fontSize: 10.5,
+              fontWeight: 700,
+              color: tokens.brand,
+              mt: 0.25,
             }}
           >
-            {item.name}
+            {customizationSummary.join(" · ")}
           </Typography>
-        </Stack>
+        )}
 
         {/* Quantity */}
         <Stack
@@ -135,7 +200,7 @@ const OrderItemCard = ({
             size="small"
             aria-label="کم کردن تعداد"
             disabled={item.quantity <= 1}
-            onClick={() => onQuantityChange(item.foodId, item.quantity - 1)}
+            onClick={() => onQuantityChange(item.id, item.quantity - 1)}
             sx={{
               ...iconButtonSx,
               color: tokens.brand,
@@ -163,7 +228,7 @@ const OrderItemCard = ({
           <IconButton
             size="small"
             aria-label="افزودن تعداد"
-            onClick={() => onQuantityChange(item.foodId, item.quantity + 1)}
+            onClick={() => onQuantityChange(item.id, item.quantity + 1)}
             sx={{
               ...iconButtonSx,
               color: "common.white",
@@ -209,7 +274,7 @@ const OrderItemCard = ({
             <IconButton
               size="small"
               aria-label="حذف محصول"
-              onClick={() => onRemoveItem(item.foodId)}
+              onClick={() => onRemoveItem(item.id)}
               sx={{
                 ...iconButtonSx,
                 color: tokens.textMuted,
