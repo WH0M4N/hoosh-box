@@ -5,6 +5,7 @@ export interface Table {
   number: number;
   capacity: number;
   status: TableStatus;
+  name?: string;
 }
 
 export interface Section {

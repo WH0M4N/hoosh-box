@@ -7,7 +7,8 @@ import { fa, tokens } from "../../../ui/tokens";
 
 interface Props {
   selectedTableId: number | null;
-  onSelectTable: (tableId: number) => void;
+  tableNames: Record<number, string>;
+  onSelectTable: (tableId: number, defaultName: string) => void;
 }
 
 const sections: Section[] = [
@@ -51,7 +52,7 @@ const Legend = ({ color, label }: { color: string; label: string }) => (
   </Stack>
 );
 
-const Tables = ({ selectedTableId, onSelectTable }: Props) => {
+const Tables = ({ selectedTableId, tableNames, onSelectTable }: Props) => {
   const [selectedSectionId, setSelectedSectionId] = useState(sections[0].id);
 
   const selectedTables = tablesBySection[selectedSectionId] ?? [];
@@ -60,23 +61,32 @@ const Tables = ({ selectedTableId, onSelectTable }: Props) => {
   ).length;
   const occupiedCount = selectedTables.length - availableCount;
 
+  const handleSelect = (tableId: number) => {
+    const table = selectedTables.find((t) => t.id === tableId);
+    if (!table) return;
+
+    const section = sections.find((s) => s.id === selectedSectionId);
+    // The backend name wins; the number is the fallback.
+    const name = table.name ?? `میز ${fa(table.number)}`;
+    onSelectTable(tableId, `${name} · ${section?.name ?? ""}`);
+  };
+
   return (
     <Box
       sx={{
-        height: 380,
-        minHeight: 320,
+        height: 250,
+        flexShrink: 0,
         display: "flex",
         flexDirection: "column",
         bgcolor: tokens.surface,
         border: `1px solid ${tokens.border}`,
         borderRadius: "20px",
-        boxShadow: "0 6px 20px rgba(20,48,45,0.08)",
-        p: 2,
-        gap: 1.5,
+        boxShadow: "0 3px 14px rgba(20,48,45,0.045)",
+        p: 1.5,
+        gap: 1.25,
         overflow: "hidden",
       }}
     >
-      {/* Header: title on one side, live status on the other */}
       <Stack
         direction="row"
         sx={{
@@ -88,7 +98,6 @@ const Tables = ({ selectedTableId, onSelectTable }: Props) => {
         <Typography sx={{ fontSize: 16, fontWeight: 900, color: tokens.text }}>
           میزها
         </Typography>
-
         <Stack direction="row" sx={{ gap: 2 }}>
           <Legend color={tokens.free} label={`خالی ${fa(availableCount)}`} />
           <Legend color={tokens.busy} label={`پر ${fa(occupiedCount)}`} />
@@ -104,11 +113,11 @@ const Tables = ({ selectedTableId, onSelectTable }: Props) => {
           selectedSectionId={selectedSectionId}
           onSectionChange={setSelectedSectionId}
         />
-
         <TablesGrid
           tables={selectedTables}
+          tableNames={tableNames}
           selectedTableId={selectedTableId}
-          onTableSelect={onSelectTable}
+          onTableSelect={handleSelect}
         />
       </Stack>
     </Box>

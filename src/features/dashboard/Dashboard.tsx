@@ -1,22 +1,12 @@
 import { Box } from "@mui/material";
 import { useOutletContext } from "react-router";
-import Tables from "./tables/Tables";
-import Orders from "./orders/Orders";
 import type { DashboardOutletContext } from "../../types/dashboard";
+import Orders from "./orders/Orders";
+import Tables from "./tables/Tables";
 
 const Dashboard = () => {
-  const {
-    selectedTableId,
-    onSelectTable,
-    items,
-    discount,
-    onQuantityChange,
-    onDescriptionChange,
-    onRemoveItem,
-    onDiscountChange,
-    onOpenPayment,
-    onOpenSplit,
-  } = useOutletContext<DashboardOutletContext>();
+  const { onSelectTable, selectedTableId, ...orderProps } =
+    useOutletContext<DashboardOutletContext>();
 
   return (
     <Box
@@ -30,30 +20,15 @@ const Dashboard = () => {
         overflow: "hidden",
       }}
     >
-      <Box
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          display: "flex",
-        }}
-      >
-        <Orders
-          tableId={selectedTableId}
-          items={items}
-          discount={discount}
-          onQuantityChange={onQuantityChange}
-          onDescriptionChange={onDescriptionChange}
-          onRemoveItem={onRemoveItem}
-          onDiscountChange={onDiscountChange}
-          onOpenPayment={onOpenPayment}
-          onOpenSplit={onOpenSplit}
-        />
+      <Box sx={{ flex: 1, minHeight: 0, display: "flex" }}>
+        <Orders tableId={selectedTableId} {...orderProps} />
       </Box>
 
       <Box sx={{ flexShrink: 0 }}>
         <Tables
           selectedTableId={selectedTableId}
           onSelectTable={onSelectTable}
+          tableNames={orderProps.tableNames}
         />
       </Box>
     </Box>

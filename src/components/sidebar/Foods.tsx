@@ -6,9 +6,16 @@ import FoodBox from "./FoodBox";
 interface Props {
   foods: Food[];
   handleSelectedFood: (food: Food) => void;
+  emptyMessage: string;
+  quantities?: Partial<Record<Food["id"], number>>;
 }
 
-const Foods = ({ foods, handleSelectedFood }: Props) => {
+const Foods = ({
+  foods,
+  handleSelectedFood,
+  emptyMessage,
+  quantities,
+}: Props) => {
   if (foods.length === 0) {
     return (
       <Box
@@ -20,9 +27,6 @@ const Foods = ({ foods, handleSelectedFood }: Props) => {
           alignItems: "center",
           justifyContent: "center",
           gap: 1,
-          borderRadius: "16px",
-          bgcolor: "rgba(0,0,0,0.2)",
-          border: "1px dashed rgba(255,255,255,0.18)",
           p: 2,
         }}
       >
@@ -34,14 +38,19 @@ const Foods = ({ foods, handleSelectedFood }: Props) => {
             fontSize: 14,
           }}
         >
-          این دسته هنوز محصولی ندارد
+          {emptyMessage}
         </Typography>
       </Box>
     );
   }
 
   return (
-    <FoodBox handleSelectItem={handleSelectedFood} items={foods} type="foods" />
+    <FoodBox
+      type="foods"
+      items={foods}
+      handleSelectItem={handleSelectedFood}
+      quantities={quantities}
+    />
   );
 };
 
