@@ -4,11 +4,15 @@ import { Box } from "@mui/material";
 import Sidebar from "../features/sidebar/Sidebar";
 import SettlementDialog from "../features/settlement/SettlementDialog";
 import PaymentDialog from "../components/settlement/PaymentDialog";
-import type { Food, OrderItemCustomization } from "../shared/types/Category";
+import type { Food } from "../shared/types/Category";
 import type { OrderDiscount, OrderItem } from "../types/orders";
 import type { DashboardOutletContext } from "../types/dashboard";
 import { getOrderTotals } from "../utils/orderTotals";
-import { createDefaultCustomization } from "../utils/foodCustomization";
+import {
+  addFood,
+  applyPortions,
+  type CustomizationPortion,
+} from "../utils/orderLines";
 
 const defaultDiscount: OrderDiscount = { type: "amount", value: 0 };
 
@@ -64,73 +68,17 @@ const DashboardLayout = () => {
   };
 
   const handleAddFood = (food: Food) =>
-    updateOrder((items) => {
-      const existing = items.find(
-        (item) =>
-          item.foodId === food.id &&
-          item.customization.removedIngredientIds.length === 0 &&
-          Object.keys(item.customization.selectedOptions).length === 0,
-      );
+    updateOrder((items) => addFood(items, food));
 
-      if (existing) {
-        return items.map((item) =>
-          item.id === existing.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item,
-        );
-      }
-
-      return [
-        ...items,
-        {
-          id: crypto.randomUUID(),
-          foodId: food.id,
-          name: food.name,
-          unitPrice: food.price,
-          quantity: 1,
-          description: "",
-          customization: createDefaultCustomization(food),
-        },
-      ];
-    });
+  const handleUpdateItemCustomization = (
+    itemId: string,
+    portions: CustomizationPortion[],
+  ) => updateOrder((items) => applyPortions(items, itemId, portions));
 
   const patchItem = (itemId: string, patch: Partial<OrderItem>) =>
     updateOrder((items) =>
       items.map((item) => (item.id === itemId ? { ...item, ...patch } : item)),
     );
-  const handleUpdateItemCustomization = (
-    itemId: string,
-    customization: OrderItemCustomization,
-    applyToQuantity: number,
-  ) => {
-    updateOrder((items) => {
-      const target = items.find((item) => item.id === itemId);
-
-      if (!target || applyToQuantity < 1 || applyToQuantity > target.quantity) {
-        return items;
-      }
-
-      const remainingQuantity = target.quantity - applyToQuantity;
-
-      if (remainingQuantity === 0) {
-        return items.map((item) =>
-          item.id === itemId ? { ...item, customization } : item,
-        );
-      }
-
-      return [
-        ...items.map((item) =>
-          item.id === itemId ? { ...item, quantity: remainingQuantity } : item,
-        ),
-        {
-          ...target,
-          id: crypto.randomUUID(),
-          quantity: applyToQuantity,
-          customization,
-        },
-      ];
-    });
-  };
 
   const handleDiscountChange = (discount: OrderDiscount) => {
     if (selectedTableId === null) return;

@@ -6,13 +6,11 @@ import OrdersGrid from "../../../components/dashboard/orders/OrdersGrid";
 import OrdersActionsBox from "../../../components/dashboard/orders/OrdersActionsBox";
 import { getOrderTotals } from "../../../utils/orderTotals";
 import TableTitle from "../../../components/dashboard/orders/TableTitle";
-import type {
-  Food,
-  OrderItemCustomization,
-} from "../../../shared/types/Category";
+import type { Food } from "../../../shared/types/Category";
 import { useMemo, useState } from "react";
 import { categories } from "../../../data/categories";
 import ItemCustomizationDialog from "../../../components/dashboard/orders/ItemCustomizationDialog";
+import type { CustomizationPortion } from "../../../utils/orderLines";
 
 interface Props {
   tableId: number | null;
@@ -30,8 +28,7 @@ interface Props {
   onOpenSplit: () => void;
   onUpdateItemCustomization: (
     itemId: string,
-    customization: OrderItemCustomization,
-    applyToQuantity: number,
+    portions: CustomizationPortion[],
   ) => void;
 }
 
@@ -137,24 +134,19 @@ const Orders = (props: Props) => {
         </Box>
       </Box>
 
-      <ItemCustomizationDialog
-        open={Boolean(customizingItem)}
-        food={customizingFood}
-        quantity={customizingItem?.quantity ?? 1}
-        value={customizingItem?.customization ?? null}
-        onClose={() => setCustomizingItemId(null)}
-        onSave={(customization, applyToQuantity) => {
-          if (!customizingItem) return;
-
-          props.onUpdateItemCustomization(
-            customizingItem.id,
-            customization,
-            applyToQuantity,
-          );
-
-          setCustomizingItemId(null);
-        }}
-      />
+      {customizingItem && customizingFood && (
+        <ItemCustomizationDialog
+          key={customizingItem.id}
+          food={customizingFood}
+          quantity={customizingItem.quantity}
+          value={customizingItem.customization}
+          onClose={() => setCustomizingItemId(null)}
+          onSave={(portions) => {
+            props.onUpdateItemCustomization(customizingItem.id, portions);
+            setCustomizingItemId(null);
+          }}
+        />
+      )}
     </>
   );
 };

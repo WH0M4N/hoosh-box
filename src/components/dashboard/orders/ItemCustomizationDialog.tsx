@@ -1,406 +1,363 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import {
   Box,
   Button,
-  Checkbox,
+  ButtonBase,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  Divider,
-  FormControl,
-  FormControlLabel,
-  InputLabel,
-  MenuItem,
-  Radio,
-  RadioGroup,
-  Select,
+  IconButton,
   Stack,
   Typography,
 } from "@mui/material";
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import RemoveRoundedIcon from "@mui/icons-material/RemoveRounded";
+import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
+import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import type {
   Food,
   OrderItemCustomization,
 } from "../../../shared/types/Category";
-import { fa } from "../../../ui/tokens";
+import { fa, focusRing, formatPrice, tokens } from "../../../ui/tokens";
+import {
+  createDefaultCustomization,
+  getCustomizationSummary,
+  getUnitPrice,
+} from "../../../utils/foodCustomization";
+import type { CustomizationPortion } from "../../../utils/orderLines";
 
 interface Props {
-  open: boolean;
-  food: Food | null;
+  food: Food;
   quantity: number;
-  value: OrderItemCustomization | null;
+  value: OrderItemCustomization;
   onClose: () => void;
-
-  /**
-   * applyToQuantity determines how many units of this line
-   * should receive the new customization.
-   */
-  onSave: (
-    customization: OrderItemCustomization,
-    applyToQuantity: number,
-  ) => void;
+  onSave: (portions: CustomizationPortion[]) => void;
 }
 
+interface Variant {
+  key: number;
+  quantity: number;
+  customization: OrderItemCustomization;
+}
+
+const headingSx = { fontSize: 13.5, fontWeight: 800, color: tokens.text };
+
+const choiceSx = (active: boolean, color: string, soft: string) => ({
+  gap: 0.75,
+  minHeight: 46,
+  px: 1.75,
+  borderRadius: "12px",
+  border: `1.5px solid ${active ? color : tokens.border}`,
+  bgcolor: active ? soft : tokens.surface,
+  color: active ? color : tokens.text,
+  fontSize: 13,
+  fontWeight: 700,
+  ...focusRing,
+});
+
+const stepSx = {
+  width: 36,
+  height: 36,
+  border: `1px solid ${tokens.border}`,
+  bgcolor: tokens.surface,
+  ...focusRing,
+};
+
+/** Mount it only while open, so every opening starts from the row's state. */
 const ItemCustomizationDialog = ({
-  open,
   food,
   quantity,
   value,
   onClose,
   onSave,
 }: Props) => {
-  const [removedIngredients, setRemovedIngredients] = useState<string[]>([]);
-  const [selectedOptions, setSelectedOptions] = useState<
-    Record<string, string>
-  >({});
-  const [applyQuantity, setApplyQuantity] = useState(quantity);
+  const groups = food?.recipe?.modifierGroups ?? [];
+  const removable =
+    food.recipe?.ingredients.filter((item) => item.removable) ?? [];
 
-  const recipe = food?.recipe;
+  // Variant 0 is "the rest": its count is whatever the others have not taken.
+  const [base, setBase] = useState<OrderItemCustomization>(() => ({
+    removedIngredientIds: value.removedIngredientIds,
+    selectedOptions: {
+      ...createDefaultCustomization(food).selectedOptions,
+      ...value.selectedOptions,
+    },
+  }));
+  const [extras, setExtras] = useState<Variant[]>([]);
+  const [activeKey, setActiveKey] = useState(0);
+  const [nextKey, setNextKey] = useState(1);
 
-  const removableIngredients = useMemo(
-    () => recipe?.ingredients.filter((item) => item.removable) ?? [],
-    [recipe],
+  const baseQuantity =
+    quantity - extras.reduce((total, item) => total + item.quantity, 0);
+  const variants: Variant[] = [
+    { key: 0, quantity: baseQuantity, customization: base },
+    ...extras,
+  ];
+  const active = variants.find((item) => item.key === activeKey) ?? variants[0];
+
+  const update = (customization: OrderItemCustomization) => {
+    if (active.key === 0) setBase(customization);
+    else
+      setExtras((list) =>
+        list.map((item) =>
+          item.key === active.key ? { ...item, customization } : item,
+        ),
+      );
+  };
+
+  const changeCount = (key: number, step: number) => {
+    setActiveKey(key);
+    setExtras((list) =>
+      list.map((item) =>
+        item.key === key ? { ...item, quantity: item.quantity + step } : item,
+      ),
+    );
+  };
+
+  const addVariant = () => {
+    setExtras((list) => [
+      ...list,
+      { key: nextKey, quantity: 1, customization: base },
+    ]);
+    setActiveKey(nextKey);
+    setNextKey(nextKey + 1);
+  };
+
+  const removeVariant = (key: number) => {
+    setExtras((list) => list.filter((item) => item.key !== key));
+    setActiveKey(0);
+  };
+
+  const used = variants.filter((item) => item.quantity > 0);
+  const isValid = used.every((variant) =>
+    groups.every(
+      (group) =>
+        !group.required ||
+        group.options.some(
+          (o) => o.id === variant.customization.selectedOptions[group.id],
+        ),
+    ),
+  );
+  const total = used.reduce(
+    (sum, v) => sum + v.quantity * getUnitPrice(food, v.customization),
+    0,
   );
 
-  const modifierGroups = recipe?.modifierGroups ?? [];
-
-  useEffect(() => {
-    if (!open || !food) return;
-
-    setRemovedIngredients(value?.removedIngredientIds ?? []);
-
-    const defaults = Object.fromEntries(
-      modifierGroups.map((group) => [
-        group.id,
-        value?.selectedOptions[group.id] ?? group.defaultOptionId ?? "",
-      ]),
-    );
-
-    setSelectedOptions(defaults);
-    setApplyQuantity(quantity);
-  }, [open, food?.id, value, quantity]);
-
-  const priceDelta = modifierGroups.reduce((total, group) => {
-    const selectedId = selectedOptions[group.id];
-
-    const option = group.options.find((item) => item.id === selectedId);
-
-    return total + (option?.priceDelta ?? 0);
-  }, 0);
-
-  const hasValidSelection = modifierGroups.every((group) => {
-    if (!group.required) return true;
-
-    return group.options.some(
-      (option) => option.id === selectedOptions[group.id],
-    );
-  });
-
-  const toggleIngredient = (ingredientId: string) => {
-    setRemovedIngredients((current) =>
-      current.includes(ingredientId)
-        ? current.filter((id) => id !== ingredientId)
-        : [...current, ingredientId],
-    );
-  };
-
-  const handleSave = () => {
-    if (!food || !hasValidSelection) return;
-
-    onSave(
-      {
-        removedIngredientIds: removedIngredients,
-        selectedOptions,
-      },
-      applyQuantity,
-    );
-  };
-
-  if (!food) return null;
+  const describe = (customization: OrderItemCustomization) =>
+    getCustomizationSummary(food, customization).join("، ") || "معمولی";
 
   return (
     <Dialog
-      open={open}
+      open
       onClose={onClose}
       fullWidth
       maxWidth="sm"
       slotProps={{
-        paper: {
-          sx: {
-            direction: "rtl",
-            borderRadius: "20px",
-            overflow: "hidden",
-          },
-        },
+        paper: { sx: { direction: "rtl", borderRadius: "20px" } },
       }}
     >
-      <DialogTitle
-        sx={{
-          pb: 1,
-          fontSize: 18,
-          fontWeight: 800,
-        }}
-      >
-        سفارشی‌سازی {food.name}
-        <Typography
-          component="div"
-          sx={{
-            mt: 0.5,
-            fontSize: 12,
-            color: "text.secondary",
-            fontWeight: 400,
-          }}
-        >
-          تغییرات فقط برای همین سفارش اعمال می‌شوند.
-        </Typography>
+      <DialogTitle sx={{ fontSize: 18, fontWeight: 900, color: tokens.text }}>
+        {food.name}، {fa(quantity)} عدد
       </DialogTitle>
 
-      <DialogContent dividers sx={{ py: 2.5 }}>
-        <Stack spacing={3}>
-          {removableIngredients.length > 0 && (
-            <Box>
-              <Typography
-                sx={{
-                  mb: 1.5,
-                  fontSize: 14,
-                  fontWeight: 800,
-                }}
-              >
-                حذف مواد اولیه
-              </Typography>
-
-              <Typography
-                sx={{
-                  mb: 1,
-                  fontSize: 12,
-                  color: "text.secondary",
-                }}
-              >
-                موادی را که نباید در این سفارش استفاده شوند انتخاب کنید.
-              </Typography>
-
-              <Stack
-                spacing={0.5}
-                sx={{
-                  p: 1.25,
-                  borderRadius: "12px",
-                  bgcolor: "action.hover",
-                }}
-              >
-                {removableIngredients.map((ingredient) => {
-                  const checked = removedIngredients.includes(ingredient.id);
-
-                  return (
-                    <FormControlLabel
-                      key={ingredient.id}
-                      control={
-                        <Checkbox
-                          checked={checked}
-                          onChange={() => toggleIngredient(ingredient.id)}
-                          size="small"
-                        />
-                      }
-                      label={
-                        <Typography
-                          sx={{
-                            fontSize: 13,
-                            fontWeight: checked ? 700 : 500,
-                          }}
-                        >
-                          بدون {ingredient.name}
-                        </Typography>
-                      }
-                      sx={{
-                        m: 0,
-                        minHeight: 40,
-                        justifyContent: "space-between",
-                        flexDirection: "row-reverse",
-                      }}
-                    />
-                  );
-                })}
-              </Stack>
-            </Box>
-          )}
-
-          {removableIngredients.length > 0 && modifierGroups.length > 0 && (
-            <Divider />
-          )}
-
-          {modifierGroups.map((group) => (
-            <Box key={group.id}>
-              <Typography
-                sx={{
-                  mb: 0.75,
-                  fontSize: 14,
-                  fontWeight: 800,
-                }}
-              >
-                {group.name}
-                {group.required && (
-                  <Typography
-                    component="span"
+      <DialogContent dividers>
+        <Stack sx={{ gap: 2.5 }}>
+          {quantity > 1 && (
+            <Stack sx={{ gap: 1 }}>
+              {variants.map((variant) => {
+                const selected = variant.key === active.key;
+                return (
+                  <Stack
+                    key={variant.key}
+                    direction="row"
                     sx={{
-                      mr: 0.75,
-                      fontSize: 11,
-                      color: "error.main",
+                      alignItems: "center",
+                      gap: 1,
+                      p: 1,
+                      borderRadius: "12px",
+                      border: `2px solid ${selected ? tokens.brand : tokens.border}`,
+                      bgcolor: selected ? tokens.brandSoft : tokens.surface,
                     }}
                   >
-                    ضروری
-                  </Typography>
-                )}
-              </Typography>
+                    <ButtonBase
+                      aria-pressed={selected}
+                      onClick={() => setActiveKey(variant.key)}
+                      sx={{
+                        flex: 1,
+                        minWidth: 0,
+                        minHeight: 36,
+                        justifyContent: "flex-start",
+                        textAlign: "start",
+                        fontSize: 13,
+                        fontWeight: 800,
+                        color: tokens.text,
+                        ...focusRing,
+                      }}
+                    >
+                      {describe(variant.customization)}
+                    </ButtonBase>
 
-              <RadioGroup
-                value={selectedOptions[group.id] ?? ""}
-                onChange={(event) =>
-                  setSelectedOptions((current) => ({
-                    ...current,
-                    [group.id]: event.target.value,
-                  }))
-                }
-              >
-                {group.options.map((option) => (
-                  <FormControlLabel
-                    key={option.id}
-                    value={option.id}
-                    control={<Radio size="small" />}
-                    label={
-                      <Stack
-                        direction="row"
-                        sx={{
-                          width: "100%",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                        }}
+                    {variant.key !== 0 && (
+                      <IconButton
+                        aria-label="افزایش تعداد"
+                        disabled={baseQuantity === 0}
+                        onClick={() => changeCount(variant.key, 1)}
+                        sx={stepSx}
                       >
-                        <Typography sx={{ fontSize: 13 }}>
-                          {option.name}
-                        </Typography>
+                        <AddRoundedIcon fontSize="small" />
+                      </IconButton>
+                    )}
 
-                        {Boolean(option.priceDelta) && (
-                          <Typography
-                            sx={{
-                              fontSize: 12,
-                              color:
-                                option.priceDelta! > 0
-                                  ? "success.main"
-                                  : "error.main",
-                              fontWeight: 700,
-                            }}
-                          >
-                            {option.priceDelta! > 0 ? "+" : ""}
-                            {fa(option.priceDelta!)} تومان
-                          </Typography>
-                        )}
-                      </Stack>
-                    }
-                    sx={{
-                      mx: 0,
-                      minHeight: 42,
-                      px: 1,
-                      borderRadius: "9px",
-                      "&:hover": {
-                        bgcolor: "action.hover",
-                      },
-                    }}
-                  />
-                ))}
-              </RadioGroup>
+                    <Typography
+                      sx={{
+                        minWidth: 28,
+                        textAlign: "center",
+                        fontSize: 16,
+                        fontWeight: 900,
+                      }}
+                    >
+                      {fa(variant.quantity)}
+                    </Typography>
+
+                    {variant.key !== 0 && (
+                      <>
+                        <IconButton
+                          aria-label="کاهش تعداد"
+                          disabled={variant.quantity <= 1}
+                          onClick={() => changeCount(variant.key, -1)}
+                          sx={stepSx}
+                        >
+                          <RemoveRoundedIcon fontSize="small" />
+                        </IconButton>
+                        <IconButton
+                          aria-label="حذف این ترکیب"
+                          onClick={() => removeVariant(variant.key)}
+                          sx={stepSx}
+                        >
+                          <DeleteOutlinedIcon fontSize="small" />
+                        </IconButton>
+                      </>
+                    )}
+                  </Stack>
+                );
+              })}
+
+              <Button
+                variant="outlined"
+                disabled={baseQuantity === 0}
+                onClick={addVariant}
+                sx={{ minHeight: 44, borderRadius: "12px", fontWeight: 800 }}
+              >
+                افزودن ترکیب متفاوت
+              </Button>
+            </Stack>
+          )}
+
+          {groups.map((group) => (
+            <Box key={group.id}>
+              <Typography sx={{ ...headingSx, mb: 1 }}>{group.name}</Typography>
+              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+                {group.options.map((option) => {
+                  const selected =
+                    active.customization.selectedOptions[group.id] ===
+                    option.id;
+                  return (
+                    <ButtonBase
+                      key={option.id}
+                      aria-pressed={selected}
+                      onClick={() =>
+                        update({
+                          ...active.customization,
+                          selectedOptions: {
+                            ...active.customization.selectedOptions,
+                            [group.id]: option.id,
+                          },
+                        })
+                      }
+                      sx={choiceSx(selected, tokens.brand, tokens.brandSoft)}
+                    >
+                      {selected && <CheckRoundedIcon fontSize="small" />}
+                      {option.name}
+                      {!!option.priceDelta && (
+                        <span>
+                          ({option.priceDelta > 0 ? "+" : "−"}
+                          {formatPrice(Math.abs(option.priceDelta))})
+                        </span>
+                      )}
+                    </ButtonBase>
+                  );
+                })}
+              </Box>
             </Box>
           ))}
 
-          {quantity > 1 && <Divider />}
-
-          {quantity > 1 && (
+          {removable.length > 0 && (
             <Box>
-              <Typography
-                sx={{
-                  mb: 1,
-                  fontSize: 13,
-                  fontWeight: 800,
-                }}
-              >
-                اعمال تغییرات روی
+              <Typography sx={headingSx}>مواد داخل غذا</Typography>
+              <Typography sx={{ fontSize: 12, color: tokens.textMuted, mb: 1 }}>
+                برای حذف، روی هر مورد بزنید.
               </Typography>
-
-              <FormControl fullWidth size="small">
-                <InputLabel id="apply-quantity-label">تعداد</InputLabel>
-
-                <Select
-                  labelId="apply-quantity-label"
-                  value={applyQuantity}
-                  label="تعداد"
-                  onChange={(event) =>
-                    setApplyQuantity(Number(event.target.value))
-                  }
-                >
-                  {Array.from(
-                    { length: quantity },
-                    (_, index) => index + 1,
-                  ).map((count) => (
-                    <MenuItem key={count} value={count}>
-                      {count === quantity
-                        ? `تمام ${fa(count)} عدد`
-                        : `${fa(count)} عدد`}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-
-              <Typography
-                sx={{
-                  mt: 0.75,
-                  fontSize: 11,
-                  color: "text.secondary",
-                }}
-              >
-                در صورت انتخاب تعداد کمتر، سفارش به دو ردیف جداگانه تقسیم
-                می‌شود.
-              </Typography>
-            </Box>
-          )}
-
-          {priceDelta !== 0 && (
-            <Box
-              sx={{
-                p: 1.5,
-                borderRadius: "10px",
-                bgcolor: "action.hover",
-              }}
-            >
-              <Typography sx={{ fontSize: 12, color: "text.secondary" }}>
-                تغییر قیمت فروش هر عدد
-              </Typography>
-
-              <Typography
-                sx={{
-                  mt: 0.5,
-                  fontSize: 14,
-                  fontWeight: 800,
-                  color: priceDelta > 0 ? "success.main" : "error.main",
-                }}
-              >
-                {priceDelta > 0 ? "+" : ""}
-                {fa(priceDelta)} تومان
-              </Typography>
+              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+                {removable.map((ingredient) => {
+                  const removed =
+                    active.customization.removedIngredientIds.includes(
+                      ingredient.id,
+                    );
+                  return (
+                    <ButtonBase
+                      key={ingredient.id}
+                      aria-pressed={removed}
+                      onClick={() =>
+                        update({
+                          ...active.customization,
+                          removedIngredientIds: removed
+                            ? active.customization.removedIngredientIds.filter(
+                                (id) => id !== ingredient.id,
+                              )
+                            : [
+                                ...active.customization.removedIngredientIds,
+                                ingredient.id,
+                              ],
+                        })
+                      }
+                      sx={choiceSx(removed, tokens.busy, tokens.busySoft)}
+                    >
+                      {removed && <CloseRoundedIcon fontSize="small" />}
+                      {removed ? `بدون ${ingredient.name}` : ingredient.name}
+                    </ButtonBase>
+                  );
+                })}
+              </Box>
             </Box>
           )}
         </Stack>
       </DialogContent>
 
-      <DialogActions sx={{ px: 2.5, py: 2, gap: 1 }}>
+      <DialogActions sx={{ px: 3, py: 2, gap: 1 }}>
+        <Typography sx={{ ...headingSx, marginInlineEnd: "auto" }}>
+          جمع: {formatPrice(total)}
+        </Typography>
         <Button onClick={onClose} color="inherit" sx={{ fontWeight: 700 }}>
           انصراف
         </Button>
-
         <Button
-          onClick={handleSave}
           variant="contained"
-          disabled={!hasValidSelection}
+          disabled={!isValid}
+          onClick={() =>
+            onSave(
+              used.map((v) => ({
+                quantity: v.quantity,
+                customization: v.customization,
+                unitPrice: getUnitPrice(food, v.customization),
+              })),
+            )
+          }
           sx={{
             minWidth: 120,
-            borderRadius: "10px",
+            minHeight: 44,
+            borderRadius: "12px",
             fontWeight: 800,
           }}
         >

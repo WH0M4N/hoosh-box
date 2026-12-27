@@ -1,5 +1,5 @@
 import type { OrderDiscount, OrderItem } from "./orders";
-import type { OrderItemCustomization } from "../shared/types/Category";
+import type { CustomizationPortion } from "../utils/orderLines";
 
 export interface DashboardOutletContext {
   selectedTableId: number | null;
@@ -21,7 +21,6 @@ export interface DashboardOutletContext {
 
   onUpdateItemCustomization: (
     itemId: string,
-    customization: OrderItemCustomization,
-    applyToQuantity: number,
+    portions: CustomizationPortion[],
   ) => void;
 }
