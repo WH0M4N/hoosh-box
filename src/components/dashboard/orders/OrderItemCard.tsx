@@ -1,15 +1,15 @@
 import {
   Box,
-  Button,
+  ButtonBase,
   IconButton,
-  Stack,
-  TextField,
+  InputBase,
   Typography,
 } from "@mui/material";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import RemoveRoundedIcon from "@mui/icons-material/RemoveRounded";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
+import EditNoteRoundedIcon from "@mui/icons-material/EditNoteRounded";
 import { tokens, formatPrice, focusRing, fa } from "../../../ui/tokens";
 import type { OrderItem } from "../../../types/orders";
 import type { Food } from "../../../shared/types/Category";
@@ -27,10 +27,16 @@ interface Props {
   onRemoveItem: (itemId: string) => void;
 }
 
-const buttonSx = { width: 30, height: 30, borderRadius: "9px", ...focusRing };
+const stepSx = {
+  width: 30,
+  height: 30,
+  borderRadius: 0,
+  color: tokens.text,
+  "&:hover": { color: tokens.brand, bgcolor: tokens.brandSoft },
+  ...focusRing,
+};
 const priceSx = {
   textAlign: "center",
-  fontSize: 12.5,
   whiteSpace: "nowrap",
   fontVariantNumeric: "tabular-nums",
 };
@@ -44,83 +50,120 @@ const OrderItemCard = ({
   onRemoveItem,
 }: Props) => {
   const summary = food ? getCustomizationSummary(food, item.customization) : [];
+  const customizable = food ? isFoodCustomizable(food) : false;
 
   return (
     <Box
       sx={{
         display: "grid",
-        // Keep in step with gridColumns in OrdersGrid
-        gridTemplateColumns: "minmax(140px, 1fr) 96px 96px 104px 32px",
+        gridTemplateColumns:
+          "minmax(100px, 1fr) minmax(180px, 230px) 96px 84px 96px 32px",
         alignItems: "center",
-        gap: 1,
+        columnGap: 1,
         px: 1.5,
-        py: 1.25,
+        py: 0.75,
         borderBottom: `1px solid ${tokens.border}`,
         "&:last-child": { borderBottom: "none" },
       }}
     >
-      <Stack sx={{ minWidth: 0, gap: 0.5, alignItems: "flex-start" }}>
+      <Box sx={{ minWidth: 0 }}>
         <Typography
           sx={{ fontSize: 13.5, fontWeight: 800, color: tokens.text }}
         >
           {item.name}
         </Typography>
-
         {summary.length > 0 && (
           <Typography
-            sx={{ fontSize: 11.5, fontWeight: 700, color: tokens.busy }}
+            noWrap
+            title={summary.join("، ")}
+            sx={{ fontSize: 11, fontWeight: 700, color: tokens.busy }}
           >
             {summary.join("، ")}
           </Typography>
         )}
+      </Box>
 
-        {food && isFoodCustomizable(food) && (
-          <Button
-            size="small"
-            variant="outlined"
+      {/* Note and ingredients */}
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "stretch",
+          height: 32,
+          minWidth: 0,
+          border: `1px solid ${tokens.border}`,
+          borderRadius: "10px",
+          overflow: "hidden",
+          "&:focus-within": { borderColor: tokens.brand },
+        }}
+      >
+        <InputBase
+          value={item.description}
+          placeholder="توضیحات..."
+          onChange={(event) => onDescriptionChange(item.id, event.target.value)}
+          startAdornment={
+            <EditNoteRoundedIcon
+              sx={{
+                fontSize: 18,
+                color: tokens.textMuted,
+                marginInlineEnd: 0.75,
+              }}
+            />
+          }
+          inputProps={{ "aria-label": `توضیحات ${item.name}` }}
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            px: 1,
+            fontSize: 11.5,
+            color: tokens.text,
+          }}
+        />
+        {customizable && (
+          <ButtonBase
             aria-label={`تغییر مواد ${item.name}`}
             onClick={() => onCustomize(item.id)}
             sx={{
+              flexShrink: 0,
               gap: 0.5,
-              borderRadius: "8px",
+              px: 1,
+              fontFamily: "inherit",
               fontSize: 11.5,
               fontWeight: 800,
+              color: tokens.brand,
+              bgcolor: tokens.brandSoft,
+              borderInlineStart: `1px solid ${tokens.border}`,
+              ...focusRing,
             }}
           >
             <TuneRoundedIcon sx={{ fontSize: 16 }} />
             تغییر مواد
-          </Button>
+          </ButtonBase>
         )}
+      </Box>
 
-        <TextField
-          size="small"
-          fullWidth
-          variant="standard"
-          value={item.description}
-          placeholder="توضیحات..."
-          onChange={(event) => onDescriptionChange(item.id, event.target.value)}
-          slotProps={{ htmlInput: { "aria-label": `توضیحات ${item.name}` } }}
-          sx={{ "& input": { fontSize: 11.5 } }}
-        />
-      </Stack>
-
-      <Stack
-        direction="row"
-        sx={{ justifyContent: "center", alignItems: "center" }}
+      <Box
+        sx={{
+          justifySelf: "center",
+          display: "flex",
+          alignItems: "center",
+          border: `1px solid ${tokens.border}`,
+          borderRadius: "10px",
+          overflow: "hidden",
+        }}
       >
         <IconButton
           aria-label="کم کردن تعداد"
           disabled={item.quantity <= 1}
           onClick={() => onQuantityChange(item.id, item.quantity - 1)}
-          sx={{ ...buttonSx, color: tokens.brand }}
+          sx={stepSx}
         >
-          <RemoveRoundedIcon sx={{ fontSize: 17 }} />
+          <RemoveRoundedIcon sx={{ fontSize: 16 }} />
         </IconButton>
         <Typography
           sx={{
-            minWidth: 28,
+            minWidth: 30,
             textAlign: "center",
-            fontSize: 13.5,
+            fontSize: 14,
             fontWeight: 800,
           }}
         >
@@ -129,21 +172,18 @@ const OrderItemCard = ({
         <IconButton
           aria-label="افزودن تعداد"
           onClick={() => onQuantityChange(item.id, item.quantity + 1)}
-          sx={{
-            ...buttonSx,
-            color: "common.white",
-            bgcolor: tokens.brand,
-            "&:hover": { bgcolor: tokens.ink },
-          }}
+          sx={stepSx}
         >
-          <AddRoundedIcon sx={{ fontSize: 17 }} />
+          <AddRoundedIcon sx={{ fontSize: 16 }} />
         </IconButton>
-      </Stack>
+      </Box>
 
-      <Typography sx={{ ...priceSx, color: tokens.textMuted }}>
+      <Typography sx={{ ...priceSx, fontSize: 12, color: tokens.textMuted }}>
         {formatPrice(item.unitPrice)}
       </Typography>
-      <Typography sx={{ ...priceSx, color: tokens.text, fontWeight: 800 }}>
+      <Typography
+        sx={{ ...priceSx, fontSize: 13.5, fontWeight: 900, color: tokens.text }}
+      >
         {formatPrice(item.unitPrice * item.quantity)}
       </Typography>
 
@@ -151,9 +191,11 @@ const OrderItemCard = ({
         aria-label={`حذف ${item.name}`}
         onClick={() => onRemoveItem(item.id)}
         sx={{
-          ...buttonSx,
+          width: 32,
+          height: 32,
           color: tokens.textMuted,
           "&:hover": { color: tokens.busy, bgcolor: tokens.busySoft },
+          ...focusRing,
         }}
       >
         <DeleteOutlinedIcon sx={{ fontSize: 18 }} />
