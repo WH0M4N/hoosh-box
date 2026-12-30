@@ -1,5 +1,7 @@
 import { createTheme } from "@mui/material/styles";
 
+const appFont = '"Estedad Variable", sans-serif';
+
 const theme = createTheme({
   direction: "rtl",
 
@@ -72,7 +74,7 @@ const theme = createTheme({
   },
 
   typography: {
-    fontFamily: '"Estedad Variable", sans-serif',
+    fontFamily: appFont,
 
     h1: { fontWeight: 700 },
     h2: { fontWeight: 700 },
@@ -85,6 +87,11 @@ const theme = createTheme({
       fontWeight: 600,
       textTransform: "none",
     },
+  },
+
+  components: {
+    MuiButtonBase: { styleOverrides: { root: { fontFamily: appFont } } },
+    MuiInputBase: { styleOverrides: { root: { fontFamily: appFont } } },
   },
 
   shape: {

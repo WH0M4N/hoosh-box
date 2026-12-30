@@ -105,7 +105,9 @@ const OrdersActionsBox = ({
           <Typography sx={{ fontSize: 12.5, color: tokens.textMuted }}>
             جمع جزء
           </Typography>
-          <Typography sx={{ fontSize: 13, fontWeight: 700, color: tokens.text }}>
+          <Typography
+            sx={{ fontSize: 13, fontWeight: 700, color: tokens.text }}
+          >
             {formatPrice(subtotal)}
           </Typography>
         </Stack>
@@ -114,14 +116,21 @@ const OrdersActionsBox = ({
           <Typography sx={{ fontSize: 12.5, color: tokens.textMuted }}>
             مالیات
           </Typography>
-          <Typography sx={{ fontSize: 13, fontWeight: 700, color: tokens.text }}>
+          <Typography
+            sx={{ fontSize: 13, fontWeight: 700, color: tokens.text }}
+          >
             {formatPrice(tax)}
           </Typography>
         </Stack>
 
-        <Stack direction="row" sx={{ alignItems: "center", gap: 0.75, mb: 0.75 }}>
+        <Stack
+          direction="row"
+          sx={{ alignItems: "center", gap: 0.75, mb: 0.75 }}
+        >
           <LocalOfferOutlinedIcon sx={{ fontSize: 17, color: tokens.brand }} />
-          <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: tokens.text }}>
+          <Typography
+            sx={{ fontSize: 12.5, fontWeight: 800, color: tokens.text }}
+          >
             تخفیف فاکتور
           </Typography>
         </Stack>
@@ -163,11 +172,16 @@ const OrdersActionsBox = ({
         </Stack>
 
         {discountAmount > 0 && (
-          <Stack direction="row" sx={{ justifyContent: "space-between", mt: 0.75 }}>
+          <Stack
+            direction="row"
+            sx={{ justifyContent: "space-between", mt: 0.75 }}
+          >
             <Typography sx={{ fontSize: 11.5, color: tokens.textMuted }}>
               میزان تخفیف
             </Typography>
-            <Typography sx={{ fontSize: 12, fontWeight: 800, color: tokens.busy }}>
+            <Typography
+              sx={{ fontSize: 12, fontWeight: 800, color: tokens.busy }}
+            >
               − {formatPrice(discountAmount)}
             </Typography>
           </Stack>
@@ -188,8 +202,10 @@ const OrdersActionsBox = ({
           bgcolor: "#F1F6F4",
         }}
       >
-        <Typography sx={{ fontSize: 11.5, fontWeight: 700, color: tokens.textMuted }}>
-          مبلغ قابل پرداخت
+        <Typography
+          sx={{ fontSize: 11.5, fontWeight: 700, color: tokens.textMuted }}
+        >
+          مبلغ نهایی
         </Typography>
         <Typography
           sx={{
@@ -255,7 +271,11 @@ const OrdersActionsBox = ({
         >
           تفکیک
         </Button>
-        <Button startIcon={<PrintOutlinedIcon />} onClick={onPrint} sx={secondarySx}>
+        <Button
+          startIcon={<PrintOutlinedIcon />}
+          onClick={onPrint}
+          sx={secondarySx}
+        >
           چاپ
         </Button>
       </Stack>

@@ -120,7 +120,7 @@ const OrderItemCard = ({
         />
         {customizable && (
           <ButtonBase
-            aria-label={`تغییر مواد ${item.name}`}
+            // aria-label={`تغییر مواد ${item.name}`}
             onClick={() => onCustomize(item.id)}
             sx={{
               flexShrink: 0,
@@ -136,7 +136,7 @@ const OrderItemCard = ({
             }}
           >
             <TuneRoundedIcon sx={{ fontSize: 16 }} />
-            تغییر مواد
+            <Typography variant="caption">جزییات</Typography>
           </ButtonBase>
         )}
       </Box>
