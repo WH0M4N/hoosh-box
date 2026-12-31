@@ -15,7 +15,8 @@ interface Props {
   onDescriptionChange: (itemId: string, description: string) => void;
   onRemoveItem: (itemId: string) => void;
 }
-const gridColumns = "minmax(120px, 1fr) 110px 130px 130px 38px";
+export const orderGridColumns =
+  "minmax(180px, 1fr) minmax(150px, 190px) 100px 140px 140px 40px";
 
 const OrdersGrid = ({
   tableId,
@@ -27,6 +28,12 @@ const OrdersGrid = ({
   onRemoveItem,
 }: Props) => {
   const isEmpty = tableId === null || items.length === 0;
+
+  const headerSx = {
+    fontSize: 11.5,
+    fontWeight: 800,
+    color: tokens.textMuted,
+  };
 
   return (
     <Box
@@ -99,54 +106,28 @@ const OrdersGrid = ({
               top: 0,
               zIndex: 2,
               display: "grid",
-              gridTemplateColumns: gridColumns,
+              gridTemplateColumns: orderGridColumns,
               alignItems: "center",
-              gap: 1,
+              columnGap: 1,
               px: 1.5,
               py: 1.5,
               bgcolor: tokens.surface,
               borderBottom: `1px solid ${tokens.border}`,
             }}
           >
-            <Typography
-              sx={{ fontSize: 11.5, fontWeight: 800, color: tokens.textMuted }}
-            >
-              محصول
+            <Typography sx={headerSx}>محصول</Typography>
+            <Typography sx={{ ...headerSx, textAlign: "center" }}>
+              توضیحات
             </Typography>
-
-            <Typography
-              sx={{
-                fontSize: 11.5,
-                fontWeight: 800,
-                color: tokens.textMuted,
-                textAlign: "center",
-              }}
-            >
+            <Typography sx={{ ...headerSx, textAlign: "center" }}>
               تعداد
             </Typography>
-
-            <Typography
-              sx={{
-                fontSize: 11.5,
-                fontWeight: 800,
-                color: tokens.textMuted,
-                textAlign: "center",
-              }}
-            >
+            <Typography sx={{ ...headerSx, textAlign: "center" }}>
               قیمت واحد
             </Typography>
-
-            <Typography
-              sx={{
-                fontSize: 11.5,
-                fontWeight: 800,
-                color: tokens.textMuted,
-                textAlign: "center",
-              }}
-            >
+            <Typography sx={{ ...headerSx, textAlign: "center" }}>
               مبلغ کل
             </Typography>
-
             <Box />
           </Box>
 

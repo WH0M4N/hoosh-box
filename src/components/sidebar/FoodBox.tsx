@@ -170,7 +170,7 @@ const FoodBox = <T extends Item>({
                   bottom: "12%",
                   width: "3px",
                   borderRadius: "3px 0 0 3px",
-                  bgcolor: statusColor,
+                  bgcolor: "statusColor",
                   pointerEvents: "none",
                 },
               }}
@@ -272,6 +272,9 @@ const FoodBox = <T extends Item>({
                     color: "common.white",
                     bgcolor: "rgba(255,255,255,0.12)",
                   },
+                  position: "absolute",
+                  top: 1,
+                  left: 3,
                   ...focusRing,
                 }}
               >

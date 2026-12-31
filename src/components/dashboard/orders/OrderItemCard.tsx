@@ -17,6 +17,7 @@ import {
   getCustomizationSummary,
   isFoodCustomizable,
 } from "../../../utils/foodCustomization";
+import { orderGridColumns } from "./OrdersGrid";
 
 interface Props {
   item: OrderItem;
@@ -56,8 +57,7 @@ const OrderItemCard = ({
     <Box
       sx={{
         display: "grid",
-        gridTemplateColumns:
-          "minmax(100px, 1fr) minmax(180px, 230px) 96px 84px 96px 32px",
+        gridTemplateColumns: orderGridColumns,
         alignItems: "center",
         columnGap: 1,
         px: 1.5,
