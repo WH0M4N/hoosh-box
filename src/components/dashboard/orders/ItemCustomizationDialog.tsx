@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { useState } from "react";
 import { Box, Dialog, IconButton, Stack, Typography } from "@mui/material";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
@@ -62,7 +61,7 @@ const ItemCustomizationDialog = ({
   const [extras, setExtras] = useState<CustomizationVariant[]>([]);
   const [activeKey, setActiveKey] = useState(0);
   const [nextKey, setNextKey] = useState(1);
-  const [dirty, setDirty] = useState(false);
+  // const [dirty, setDirty] = useState(false);
 
   const baseQuantity =
     quantity - extras.reduce((sum, v) => sum + v.quantity, 0);
@@ -76,7 +75,7 @@ const ItemCustomizationDialog = ({
   const split = extras.length > 0;
 
   const update = (customization: OrderItemCustomization) => {
-    setDirty(true);
+    // setDirty(true);
 
     if (active.key === 0) setBase(customization);
     else
@@ -106,7 +105,7 @@ const ItemCustomizationDialog = ({
   };
 
   const addVariant = () => {
-    setDirty(true);
+    // setDirty(true);
 
     setExtras((list) => [
       ...list,
@@ -122,7 +121,7 @@ const ItemCustomizationDialog = ({
   };
 
   const changeCount = (step: number) => {
-    setDirty(true);
+    // setDirty(true);
 
     setExtras((list) =>
       list.map((v) =>
@@ -132,7 +131,7 @@ const ItemCustomizationDialog = ({
   };
 
   const removeVariant = (key: number) => {
-    setDirty(true);
+    // setDirty(true);
     setExtras((list) => list.filter((v) => v.key !== key));
     setActiveKey(0);
   };
@@ -176,8 +175,11 @@ const ItemCustomizationDialog = ({
       open
       fullWidth
       maxWidth={quantity > 1 ? "md" : "sm"}
-      onClose={(_, reason) => {
-        // if (reason === "backdropClick" && dirty) return;
+      // onClose={(_, reason) => {
+      //   if (reason === "backdropClick" && dirty) return;
+      //   onClose();
+      // }}
+      onClose={() => {
         onClose();
       }}
       slotProps={{
