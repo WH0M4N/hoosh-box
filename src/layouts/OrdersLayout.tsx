@@ -22,7 +22,7 @@ const without = <T,>(record: Record<number, T>, key: number) => {
   return next;
 };
 
-const DashboardLayout = () => {
+const OrdersLayout = () => {
   const [selectedTableId, setSelectedTableId] = useState<number | null>(null);
   const [defaultTableName, setDefaultTableName] = useState("");
   const [tableNames, setTableNames] = useState<Record<number, string>>({});
@@ -181,4 +181,4 @@ const DashboardLayout = () => {
   );
 };
 
-export default DashboardLayout;
+export default OrdersLayout;
