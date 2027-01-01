@@ -272,6 +272,7 @@ const OrdersActionsBox = ({
           تفکیک
         </Button>
         <Button
+          disabled={!canSubmit}
           startIcon={<PrintOutlinedIcon />}
           onClick={onPrint}
           sx={secondarySx}
